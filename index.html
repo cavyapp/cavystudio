@@ -446,7 +446,7 @@ function propsFor(l){
   for(const id in IMGS)h+='<button class="cell" data-act="phoneShot" data-id="'+id+'" style="padding:2px;min-height:56px"><img src="'+IMGS[id]+'" alt="" style="height:56px"></button>';
   h+='</div>'+(Object.keys(IMGS).length?'':'<p class="hint">Suba um print do app na aba Imagens.</p>');
  }else if(l.type==='image'){
-  h+=R('Encaixe',sel2('fit',l.fit,[['cover','Preencher'],['contain','Mostrar inteira']]));h+=R('Cantos',num('radius',l.radius,0,600,1)+rng('radius',l.radius,0,600,1));
+  h+='<div class="row"><button class="btn sm pri" data-act="imgBg">Usar como fundo da arte</button></div>';h+=R('Encaixe',sel2('fit',l.fit,[['cover','Preencher'],['contain','Mostrar inteira']]));h+=R('Cantos',num('radius',l.radius,0,600,1)+rng('radius',l.radius,0,600,1));
  }
  h+='<h3 style="margin-top:14px">Posição</h3>';
  h+=R('X',num('x',l.x,-2000,4000,1));h+=R('Y',num('y',l.y,-2000,4000,1));h+=R('Largura',num('w',l.w,20,4000,1)+(l.type==='text'&&l.fit?'<div class="hint">Automática</div>':''));
@@ -503,6 +503,7 @@ function multiProps(){
  return '<h3>'+msel.length+' elementos</h3><p class="hint">Arraste para mover todos juntos. Shift e clique adiciona ou tira um elemento. Setas movem.</p><div class="sec"><h3>Alinhar entre si</h3><div class="row" style="flex-wrap:wrap;gap:6px">'+B('l','Esquerda')+B('cx','Centro')+B('r','Direita')+B('t','Topo')+B('cy','Meio')+B('b','Base')+'</div></div><div class="sec"><h3>Na arte</h3><div class="row" style="flex-wrap:wrap;gap:6px">'+B('ax','Centralizar na largura')+B('ay','Centralizar na altura')+'</div></div><div class="row" style="gap:6px"><button class="btn sm" data-act="dup">Duplicar</button><button class="btn sm" data-act="lockSel">Travar</button><button class="btn sm" data-act="del">Excluir</button><button class="btn sm" data-act="unsel">Limpar seleção</button></div>';
 }
 const ACT={
+ imgBg(){const l=selLayer();if(!l||l.type!=='image')return;l.x=0;l.y=0;l.w=S.w;l.h=S.h;l.rot=0;l.fit='cover';l.radius=0;l.shadow=false;const i=S.layers.indexOf(l);S.layers.splice(i,1);S.layers.unshift(l);commit();draw();placeSel();renderProps()},
  lockL(b){const l=S.layers.find(x=>x.id===b.dataset.id);if(!l)return;l.locked=!l.locked;if(l.locked){if(sel===l.id)sel=null;msel=msel.filter(i=>i!==l.id)}commit();draw();placeSel();renderProps()},
  lockSel(){const ids=selIds();for(const l of S.layers)if(ids.includes(l.id))l.locked=true;sel=null;msel=[];commit();draw();placeSel();renderProps();toast('Travado. Para soltar, toque no cadeado em Camadas.')},
  unsel(){setSel(null)},
@@ -553,6 +554,16 @@ function tAntes(v){const P=newPost(1080,1350);P.bg={t:'solid',c1:FUNDO};
  P.layers.push(mkText({x:60,y:90,w:960,size:92,weight:800,color:TINTA,align:'center',lh:1.05,text:v.title||'Antes e depois'}),
   ...col(50,'#FFFFFF','Antes','#E3DFF0',TINTA,v.antes,TINTA),...col(560,'grad','Depois','#FFFFFF',VIOD,v.depois,'#FFFFFF'),
   mkBrand('tile',{x:60,y:1200,w:100,h:100}),mkBrand('word',{x:180,y:1210,w:300,h:80,sub:v.app||'price'}));return P}
+function tCapa(v){const H=v.fmt==='feed'?1350:1920,P=newPost(1080,H);P.bg={t:'grad',c1:'#3A1B66',c2:'#E0489E',ang:200};
+ const k=H/1920,Y=y=>Math.round(y*k),sz=s=>Math.round(s*(v.fmt==='feed'?.86:1));
+ P.layers.push(mkShape('rect',{x:0,y:0,w:1080,h:H,fill:'rgba(18,8,40,.42)',radius:0,shadow:false}),
+  mkText({x:60,y:Y(110),w:700,size:40,weight:600,color:'#FFFFFF',op:.85,text:v.handle||'@seuperfil'}),
+  mkShape('sparkle',{x:860,y:Y(1330),w:120,h:120,fill:'#FBE3F1',shadow:false}),
+  mkText({x:60,y:Y(1000),w:960,size:sz(140),weight:800,color:'#FFFFFF',align:'center',lh:1.02,text:v.l1}),
+  mkText({x:60,y:Y(1170),w:960,size:sz(80),weight:600,color:'#FFFFFF',align:'center',lh:1.1,text:v.l2}),
+  mkText({x:40,y:Y(1380),w:1000,size:sz(190),weight:400,italic:true,font:'Instrument Serif',color:'#FBE3F1',align:'center',lh:1,text:v.hi}),
+  mkBrand('word',{x:60,y:H-Y(190),w:300,h:80,color:'#FFFFFF',sub:v.app||'price'}));
+ P.name=v.name||'Capa com foto';return P}
 function tCTA(v){const P=newPost(1080,1920);P.bg={t:'grad',c1:ROSA,c2:VIO,ang:160};
  P.layers.push(mkBrand('symw',{x:-60,y:260,w:1200,h:1200,op:.13}),
   mkText({x:90,y:620,w:900,size:150,weight:800,color:'#fff',align:'center',lh:1,text:v.q||'Teste 7 dias grátis'}),
@@ -565,10 +576,17 @@ const TPL=[
  {n:'Pergunta e resposta',d:'Dor em destaque no degradê',f:()=>tPergunta({q:'Você sabe quanto sobra no fim do mês?',accent:'Descubra o custo de cada produto.'})},
  {n:'Dica em 3 passos',d:'Cartão branco com lista',f:()=>tDica({title:'3 dicas para o seu negócio',items:['Primeira dica curta','Segunda dica curta','Terceira dica curta']})},
  {n:'Antes e depois',d:'Duas colunas lado a lado',f:()=>tAntes({antes:'Caderno\nÁudios para marcar\nPreço no chute',depois:'Link de agendamento\nCliente marca sozinho\nPreço com lucro'})},
+ {n:'Capa com foto',d:'Texto grande sobre sua foto',f:()=>tCapa({fmt:'story',l1:'5 passos',l2:'que eu uso pra\nfazer aquele post',hi:'de sucesso',name:'Capa com foto'})},
  {n:'Chamada para o teste',d:'Teste 7 dias grátis',f:()=>tCTA({})},
  {n:'Em branco',d:'Comece do zero',f:tBlank},
 ];
 const PAUTAS=[
+ {app:'Price',t:'Capa 1: 5 passos para precificar (Story)',q:'Sugestão',tpl:'capa',v:{fmt:'story',l1:'5 passos',l2:'que eu uso pra\nprecificar do jeito certo',hi:'sem chute',app:'price',name:'5 passos precificar Story'},l:'Preço no chute custa caro.\n\nOs 5 passos:\n1. Cadastre cada material que você compra, com o preço que pagou.\n2. Descubra o custo de cada porção ou uso.\n3. Some o seu tempo de trabalho.\n4. Defina a margem de lucro que você quer.\n5. Confira quanto sobra no fim do mês.\n\nO Cavy Price faz essas contas por você.\n\nTeste 7 dias grátis. Link na bio.\n\n#precificacao #empreendedorismo #pequenosnegocios'},
+ {app:'Price',t:'Capa 2: agenda sozinho (Story)',q:'Sugestão',tpl:'capa',v:{fmt:'story',l1:'Seu cliente',l2:'marca horário\ncom você',hi:'sozinho',app:'price',name:'Agenda sozinho Story'},l:'Chega de mandar áudio para marcar horário.\n\nCom o link de agendamento do Cavy Price, seu cliente escolhe o serviço, o dia e o horário sozinho. Você só confirma.\n\nTeste 7 dias grátis. Link na bio.\n\n#agendaonline #organizacao #empreendedorismofeminino'},
+ {app:'Training',t:'Capa 3: treino no celular (Story)',q:'Sugestão',tpl:'capa',v:{fmt:'story',l1:'Treino do aluno',l2:'sempre à mão',hi:'no celular',app:'training',name:'Treino no celular Story'},l:'O treino do seu aluno sempre à mão.\n\nNo Cavy Training você monta o treino e o aluno abre no celular, quando e onde quiser.\n\nTeste grátis. Link na bio.\n\n#personaltrainer #treino #fitness'},
+ {app:'Price',t:'Capa 1: 5 passos para precificar (Feed)',q:'Sugestão',tpl:'capa',v:{fmt:'feed',l1:'5 passos',l2:'que eu uso pra\nprecificar do jeito certo',hi:'sem chute',app:'price',name:'5 passos precificar Feed'},l:'Preço no chute custa caro.\n\nOs 5 passos:\n1. Cadastre cada material que você compra, com o preço que pagou.\n2. Descubra o custo de cada porção ou uso.\n3. Some o seu tempo de trabalho.\n4. Defina a margem de lucro que você quer.\n5. Confira quanto sobra no fim do mês.\n\nO Cavy Price faz essas contas por você.\n\nTeste 7 dias grátis. Link na bio.\n\n#precificacao #empreendedorismo #pequenosnegocios'},
+ {app:'Price',t:'Capa 2: agenda sozinho (Feed)',q:'Sugestão',tpl:'capa',v:{fmt:'feed',l1:'Seu cliente',l2:'marca horário\ncom você',hi:'sozinho',app:'price',name:'Agenda sozinho Feed'},l:'Chega de mandar áudio para marcar horário.\n\nCom o link de agendamento do Cavy Price, seu cliente escolhe o serviço, o dia e o horário sozinho. Você só confirma.\n\nTeste 7 dias grátis. Link na bio.\n\n#agendaonline #organizacao #empreendedorismofeminino'},
+ {app:'Training',t:'Capa 3: treino no celular (Feed)',q:'Sugestão',tpl:'capa',v:{fmt:'feed',l1:'Treino do aluno',l2:'sempre à mão',hi:'no celular',app:'training',name:'Treino no celular Feed'},l:'O treino do seu aluno sempre à mão.\n\nNo Cavy Training você monta o treino e o aluno abre no celular, quando e onde quiser.\n\nTeste grátis. Link na bio.\n\n#personaltrainer #treino #fitness'},
  {app:'Price',t:'Materiais e estoque',q:'Semana 1',tpl:'app',v:{title:'Materiais e estoque na ponta do lápis',bottom:'Do insumo ao lucro real'},l:'Você sabe quanto custa de verdade cada coisa que vende?\n\nSe você cobra "mais ou menos", pode estar pagando para trabalhar.\n\nNo Cavy Price você cadastra o que compra, como leite condensado, esmalte ou cola de cílios, com o preço que pagou. O app descobre o custo por quilo e controla o seu estoque.\n\nDepois ele junta os materiais e mostra por quanto vender e quanto sobra para você.\n\nDo insumo ao lucro real, sem planilha.\n\nTeste 7 dias grátis. Link na bio.\n\n#confeitaria #precificacao #empreendedorismo #microempreendedor #negociopequeno'},
  {app:'Price',t:'Link de agendamento',q:'Semana 1',tpl:'app',v:{title:'Seu link de agendamento pronto',bottom:'Horários sem correria'},l:'Seu cliente marca horário sozinho. Você só confirma.\n\nCom o Cavy Price você ativa o seu link de agendamento, escolhe quais serviços aparecem e define os dias e horários de atendimento.\n\nO cliente escolhe o serviço, o dia e a hora, e informa nome e WhatsApp. Você recebe uma notificação e confirma.\n\nPedido sem resposta por 12 horas libera o horário para outra pessoa.\n\nTeste 7 dias grátis. Link na bio.\n\n#agendamentoonline #manicure #cabeleireira #esteticista #agendaonline'},
  {app:'Price',t:'Agenda e visão geral',q:'Semana 1',tpl:'app',v:{title:'Agenda e link na mão',bottom:'Sem dor de cabeça'},l:'Seu dia de trabalho numa tela só.\n\nNa tela inicial do Cavy Price aparece o próximo cliente, o quanto você faturou, o lucro, os vencimentos próximos e atalhos para lançar uma venda, fazer um orçamento ou mandar a tabela de preços.\n\nPreço, agenda, clientes e caixa no mesmo lugar, no celular.\n\nTeste 7 dias grátis. Link na bio.\n\n#gestaofinanceira #autonomos #mei #agenda #pequenosnegocios'},
@@ -580,7 +598,7 @@ const PAUTAS=[
  {app:'Training',t:'Quanto vale a sua hora',q:'Semana 5',tpl:'perg',v:{q:'Quanto vale a sua hora de personal?',accent:'Calcule com renda, custos e ocupação.',app:'training',url:'training.cavyapp.com.br',cta:'Teste no Cavy Training'},l:'Descubra o menor valor por aula que paga os seus custos e a renda que você quer.\n\nEstá em Config, aba Cobrança, no Cavy Training.\n\nLink na bio.\n\n#personaltrainer #precificacao #fitness'},
  {app:'Price',t:'Datas para vender mais',q:'Antes de cada data',tpl:'dica',v:{title:'Datas para planejar o seu preço',items:['Dia das Mães: 2º domingo de maio','Dia dos Namorados: 12 de junho','Dia do Cliente: 15 de setembro']},l:'Planeje preço, estoque e agenda antes das datas que mais vendem.\n\nO Cavy Price calcula o preço com lucro e controla o estoque.\n\nTeste 7 dias grátis. Link na bio.\n\n#datascomemorativas #vendas #pequenosnegocios'},
 ];
-const TKEY={app:tApp,perg:tPergunta,dica:tDica,antes:tAntes,cta:tCTA};
+const TKEY={capa:tCapa,app:tApp,perg:tPergunta,dica:tDica,antes:tAntes,cta:tCTA};
 function loadPost(P,keepSid){S=P;fixUid(P);sel=null;msel=[];resetHist();syncFmt();fit();draw();renderProps();saveSoon()}
 function stash(){if(!S.layers.length)return;const i=SAVED.findIndex(s=>s.id===S.sid);if(i>=0)return;SAVED.unshift({id:'p'+Date.now(),name:(S.name||'Post')+' (anterior)',post:clone(S),thumb:mkThumb(S)});SAVED.length=Math.min(SAVED.length,14)}
 function mkThumb(P){const c=document.createElement('canvas'),k=180/P.w;c.width=180;c.height=Math.round(P.h*k);const x=c.getContext('2d');x.scale(k,k);drawPost(x,clone(P));return c.toDataURL('image/jpeg',.7)}
