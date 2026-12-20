@@ -39,7 +39,7 @@ button{cursor:pointer}
 .tab{border:1px solid var(--linha);background:var(--card);border-radius:999px;padding:6px 12px;font-weight:700;font-size:13px;white-space:nowrap}
 .tab[aria-selected=true]{background:var(--tinta);color:#fff;border-color:var(--tinta)}
 #panel{padding:14px;flex:1}
-.stagewrap{display:flex;align-items:center;justify-content:center;padding:16px;min-width:0;min-height:0;overflow:auto;background:#ECE7F6}
+.stagewrap{display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;padding:16px;min-width:0;min-height:0;overflow:auto;background:#ECE7F6}
 #stage{position:relative;touch-action:none;box-shadow:0 10px 40px rgba(40,20,80,.22);background:#fff;flex:none}
 #cv{display:block;width:100%;height:100%}
 #sel{position:absolute;left:0;top:0;border:2px solid var(--violeta);pointer-events:none;display:none;transform-origin:center}
@@ -48,6 +48,12 @@ button{cursor:pointer}
 .hd.ew{top:calc(50% - 14px);width:16px;height:28px;border-radius:8px;cursor:ew-resize}
 .hd.ew.e{right:-10px}.hd.ew.w{left:-10px}
 .hd.ro{left:calc(50% - 10px);top:-34px;cursor:grab}
+.strip{display:flex;gap:8px;align-items:center;max-width:100%;overflow-x:auto;padding:4px 2px;flex:none}
+.sl{flex:none;width:50px;border:2px solid transparent;border-radius:8px;background:#fff;padding:0;cursor:pointer;position:relative;line-height:0}
+.sl.on{border-color:var(--violeta)}.sl img{width:100%;border-radius:6px}
+.sl span{position:absolute;left:3px;top:2px;font:700 10px/1.3 var(--body);color:#fff;background:rgba(0,0,0,.55);border-radius:6px;padding:0 4px}
+.stb{flex:none;border:1px solid var(--linha);background:#fff;border-radius:999px;padding:6px 10px;font:700 12px var(--body);white-space:nowrap;cursor:pointer}
+.stb:disabled{opacity:.4;cursor:default}
 .gv,.gh{position:absolute;background:var(--rosa);pointer-events:none;display:none}
 .gv{width:1px;top:0;bottom:0}.gh{height:1px;left:0;right:0}
 h3{margin:0 0 8px;font:700 12px var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--suave)}
@@ -106,7 +112,7 @@ input[type=color]{width:34px;height:30px;padding:0;border:1px solid var(--linha)
 </header>
 <main class="app">
  <aside class="tools"><nav class="tabs" id="tabs" role="tablist"></nav><div id="panel"></div></aside>
- <section class="stagewrap" id="wrap"><div id="stage"><canvas id="cv"></canvas><div id="sel"><div class="hd ro" data-h="ro"></div><div class="hd rs" data-h="rs"></div><div class="hd ew e" data-h="ewr"></div><div class="hd ew w" data-h="ewl"></div></div><div class="gv" id="gv"></div><div class="gh" id="gh"></div></div></section>
+ <section class="stagewrap" id="wrap"><div id="stage"><canvas id="cv"></canvas><div id="sel"><div class="hd ro" data-h="ro"></div><div class="hd rs" data-h="rs"></div><div class="hd ew e" data-h="ewr"></div><div class="hd ew w" data-h="ewl"></div></div><div class="gv" id="gv"></div><div class="gh" id="gh"></div></div><div class="strip" id="strip"></div></section>
  <aside class="props" id="props"></aside>
 </main>
 <div id="modal"><div class="box" id="mbox"></div></div>
@@ -268,7 +274,7 @@ function draw(){
 let K=1;
 function fit(){
  const wrap=$('#wrap'),mob=innerWidth<=900,pad=mob?24:32;
- const maxW=Math.max(120,wrap.clientWidth-pad),maxH=mob?Math.round(innerHeight*.66):Math.max(200,wrap.clientHeight-pad);
+ const sh=($('#strip')&&$('#strip').offsetHeight||0)+30,maxW=Math.max(120,wrap.clientWidth-pad),maxH=mob?Math.round(innerHeight*.62):Math.max(200,wrap.clientHeight-pad-sh);
  K=Math.max(.08,Math.min(maxW/S.w,maxH/S.h));
  const st=$('#stage');st.style.width=Math.round(S.w*K)+'px';st.style.height=Math.round(S.h*K)+'px';placeSel();
 }
@@ -349,21 +355,21 @@ stage.addEventListener('dblclick',()=>{const t=$('#props textarea[data-k=text]')
 /* ===== Histórico e gravação ===== */
 function snap(){return JSON.stringify(S)}
 function resetHist(){undoS=[snap()];redoS=[];updHist()}
-function commit(){undoS.push(snap());if(undoS.length>80)undoS.shift();redoS=[];updHist();saveSoon()}
+function commit(){THUMBS.delete(S);stripSoon();undoS.push(snap());if(undoS.length>80)undoS.shift();redoS=[];updHist();saveSoon()}
 function updHist(){$('#undo').disabled=undoS.length<2;$('#redo').disabled=!redoS.length}
-function restore(s){S=JSON.parse(s);if(sel&&!selLayer())sel=null;msel=msel.filter(id=>S.layers.some(l=>l.id===id));syncFmt();fit();draw();renderProps();updHist();saveSoon()}
+function restore(s){S=JSON.parse(s);DECK[DI]=S;THUMBS.delete(S);stripSoon();if(sel&&!selLayer())sel=null;msel=msel.filter(id=>S.layers.some(l=>l.id===id));syncFmt();fit();draw();renderProps();updHist();saveSoon()}
 function undo(){if(undoS.length<2)return;redoS.push(undoS.pop());restore(undoS[undoS.length-1])}
 function redo(){if(!redoS.length)return;const s=redoS.pop();undoS.push(s);restore(s)}
 $('#undo').onclick=undo;$('#redo').onclick=redo;
 let svT=0;function saveSoon(){clearTimeout(svT);svT=setTimeout(save,700)}
-function save(){try{localStorage.setItem(LS,JSON.stringify({draft:S,imgs:IMGS,saved:SAVED,uid}))}catch(e){toast('O navegador não tem mais espaço. Apague imagens ou posts salvos.')}}
+function save(){try{DECK[DI]=S;localStorage.setItem(LS,JSON.stringify({draft:S,deck:DECK.length>1?DECK:null,di:DI,imgs:IMGS,saved:SAVED,uid}))}catch(e){toast('O navegador não tem mais espaço. Apague imagens ou posts salvos.')}}
 function load(){
- try{const d=JSON.parse(localStorage.getItem(LS)||'null');if(d){IMGS=d.imgs||{};SAVED=d.saved||[];uid=d.uid||1;return d.draft}}catch(e){}
+ try{const d=JSON.parse(localStorage.getItem(LS)||'null');if(d){IMGS=d.imgs||{};SAVED=d.saved||[];uid=d.uid||1;window.__deck=d.deck;window.__di=d.di||0;return d.draft}}catch(e){}
  return null;
 }
 function fixUid(P){for(const l of P.layers){const n=+String(l.id).slice(1);if(n>=uid)uid=n+1}}
 function syncFmt(){$('#fmt').value=S.w+'x'+S.h}
-$('#fmt').onchange=e=>{const[w,h]=FORMATS[e.target.value];S.w=w;S.h=h;for(const l of S.layers){if(l.x+l.w>w)l.x=Math.max(0,w-l.w)}commit();fit();draw()};
+$('#fmt').onchange=e=>{const[w,h]=FORMATS[e.target.value];for(const P of DECK){P.w=w;P.h=h;for(const l of P.layers){if(l.x+l.w>w)l.x=Math.max(0,w-l.w)}THUMBS.delete(P)}commit();fit();draw()};
 let tT=0;function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(tT);tT=setTimeout(()=>t.style.display='none',2800)}
 function modal(html){$('#mbox').innerHTML=html;$('#modal').style.display='flex'}
 function closeModal(){$('#modal').style.display='none';$('#mbox').innerHTML=''}
@@ -491,7 +497,7 @@ function renderProps(){
 function applyProp(sc,k,v,final){
  const t=sc==='s'?S:sc==='bg'?S.bg:selLayer();if(!t)return;
  if(v==='null')v=null;
- t[k]=v;
+ t[k]=v;if(sc==='s'&&(k==='caption'||k==='name'))DECK.forEach(p=>p[k]=v);
  if(sc==='l'&&k==='fit'&&!v){const l=t;l.w=Math.max(l.w,200)}
  draw();if(final){commit()}
 }
@@ -533,6 +539,29 @@ const ACT={
  copyCap(){copyText(S.caption)},
 };
 async function copyText(t){try{await navigator.clipboard.writeText(t);toast('Copiado')}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');toast('Copiado')}catch(x){toast('Não deu para copiar. Selecione e copie manualmente.')}a.remove()}}
+
+/* ===== Carrossel (vários slides) ===== */
+let DECK=[],DI=0;const THUMBS=new WeakMap();let stT=0;
+function stripSoon(){clearTimeout(stT);stT=setTimeout(renderStrip,500)}
+function thumbOf(P){let t=THUMBS.get(P);if(!t){t=mkThumb(P);THUMBS.set(P,t)}return t}
+function renderStrip(){
+ const el=$('#strip');if(!el||!S)return;DECK[DI]=S;
+ const many=DECK.length>1;
+ el.innerHTML=(many?DECK.map((P,i)=>'<button class="sl'+(i===DI?' on':'')+'" data-act="slide" data-i="'+i+'" aria-label="Slide '+(i+1)+'"><img src="'+thumbOf(P)+'" alt=""><span>'+(i+1)+'</span></button>').join(''):'')+
+ '<button class="stb" data-act="slideNew">+ Slide</button><button class="stb" data-act="slideDup">Duplicar</button>'+
+ (many?'<button class="stb" data-act="slideL"'+(DI?'':' disabled')+'>&larr;</button><button class="stb" data-act="slideR"'+(DI<DECK.length-1?'':' disabled')+'>&rarr;</button><button class="stb" data-act="slideDel" style="color:#B3261E">Excluir slide</button>':'');
+ if(!many)el.title='Um post com vários slides vira um carrossel';
+}
+function goSlide(i){DECK[DI]=S;DI=Math.max(0,Math.min(DECK.length-1,i));S=DECK[DI];sel=null;msel=[];resetHist();syncFmt();renderStrip();fit();draw();renderProps();saveSoon()}
+function loadDeck(arr,idx){DECK=arr;DI=idx||0;S=DECK[DI];DECK.forEach(fixUid);sel=null;msel=[];resetHist();syncFmt();renderStrip();fit();draw();renderProps();saveSoon()}
+Object.assign(ACT,{
+ slide(b){goSlide(+b.dataset.i)},
+ slideNew(){DECK[DI]=S;const P=newPost(S.w,S.h);P.bg=clone(S.bg);P.name=S.name;P.caption=S.caption;P.pk=S.pk;DECK.splice(DI+1,0,P);goSlide(DI+1);commit()},
+ slideDup(){DECK[DI]=S;const P=clone(S);for(const l of P.layers)l.id=lid();DECK.splice(DI+1,0,P);goSlide(DI+1);commit()},
+ slideL(){if(DI<1)return;DECK[DI]=S;[DECK[DI-1],DECK[DI]]=[DECK[DI],DECK[DI-1]];DI--;renderStrip();saveSoon()},
+ slideR(){if(DI>=DECK.length-1)return;DECK[DI]=S;[DECK[DI+1],DECK[DI]]=[DECK[DI],DECK[DI+1]];DI++;renderStrip();saveSoon()},
+ async slideDel(){if(DECK.length<2)return;if(!(await ask('Excluir o slide '+(DI+1)+'?','Excluir')))return;DECK.splice(DI,1);goSlide(Math.min(DI,DECK.length-1))},
+});
 
 /* ===== Modelos ===== */
 function ctr(P,l){if(l.type==='text')layText(l);l.x=Math.round((P.w-l.w)/2);return l}
@@ -582,6 +611,29 @@ function tCapa(v){const H=v.fmt==='feed'?1350:v.fmt==='square'?1080:1920,P=newPo
   mkShape('sparkle',{x:sx,y:Math.max(40,a.y-110),w:100,h:100,fill:hc,shadow:false}),a,b,c,
   mkBrand('word',{x:60,y:H-Math.round(190*H/1920),w:300,h:80,color:tc,sub:v.app||'price'}));
  P.name=v.name||'Capa com foto';return P}
+function tPasso(v){const P=newPost(1080,1350);P.bg={t:'grad',c1:'#3A1B66',c2:'#E0489E',ang:200};
+ const last=v.i===v.n;
+ P.layers.push(mkShape('rect',{x:0,y:0,w:1080,h:1350,fill:'rgba(18,8,40,.30)',radius:0,shadow:false}),
+  mkText({x:60,y:80,w:700,size:40,weight:600,color:'#FFFFFF',op:.85,text:v.handle||'@cavyapp'}),
+  mkText({x:760,y:80,w:260,size:40,weight:700,color:'#FFFFFF',op:.85,align:'right',text:v.i+'/'+v.n}),
+  mkText({x:70,y:170,w:940,size:440,weight:400,italic:true,font:'Instrument Serif',color:'#FBE3F1',lh:1,text:String(v.k)}));
+ const t=mkText({x:70,y:0,w:940,size:92,weight:800,color:'#FFFFFF',lh:1.05,text:v.title}),b=mkText({x:70,y:0,w:900,size:54,weight:500,color:'#FFFFFF',lh:1.25,text:v.text});
+ layText(t);layText(b);t.y=640;b.y=t.y+t.h+34;
+ P.layers.push(t,b,mkBrand('word',{x:70,y:1230,w:300,h:80,color:'#FFFFFF',sub:v.app||'price'}));
+ if(!last)P.layers.push(mkText({x:640,y:1236,w:370,size:42,weight:700,color:'#FBE3F1',align:'right',text:'Arraste  \u2192'}));
+ P.name=v.name;return P}
+function tFim(v){const P=newPost(1080,1350);P.bg={t:'grad',c1:ROSA,c2:VIO,ang:160};
+ P.layers.push(mkBrand('symw',{x:-60,y:150,w:1200,h:1200,op:.13}),
+  mkText({x:60,y:380,w:960,size:130,weight:800,color:'#fff',align:'center',lh:1.02,text:v.q}),
+  mkText({x:60,y:700,w:960,size:84,weight:400,italic:true,font:'Instrument Serif',color:'#fff',align:'center',lh:1.05,text:v.accent}),
+  ctr(P,mkText({x:0,y:930,w:800,size:56,weight:800,color:VIOD,bg:'#FFFFFF',pad:34,radius:70,fit:true,text:v.url})),
+  mkBrand('tile',{x:460,y:1100,w:160,h:160}));P.name=v.name;return P}
+function tCar(v){
+ const cover=tCapa({fmt:'feed',l1:v.l1,l2:v.l2,hi:v.hi,app:v.app,name:v.name});
+ const n=v.steps.length+2,out=[cover];
+ v.steps.forEach((s,i)=>out.push(tPasso({k:i+1,i:i+2,n,title:s[0],text:s[1],app:v.app,name:v.name})));
+ out.push(tFim({q:v.cta[0],accent:v.cta[1],url:v.cta[2],name:v.name}));
+ return out}
 function tCTA(v){const P=newPost(1080,1920);P.bg={t:'grad',c1:ROSA,c2:VIO,ang:160};
  P.layers.push(mkBrand('symw',{x:-60,y:260,w:1200,h:1200,op:.13}),
   mkText({x:90,y:620,w:900,size:150,weight:800,color:'#fff',align:'center',lh:1,text:v.q||'Teste 7 dias grátis'}),
@@ -599,6 +651,9 @@ const TPL=[
  {n:'Em branco',d:'Comece do zero',f:tBlank},
 ];
 const PAUTAS=[
+ {app:"Price",t:"Carrossel 1: 5 passos para precificar (7 slides)",q:'Carrossel',tpl:'car',v:{"l1": "5 passos", "l2": "para precificar\ndo jeito certo", "hi": "sem chute", "app": "price", "name": "Carrossel 5 passos", "steps": [["Cadastre cada material", "Anote o que você compra e o preço que pagou."], ["Veja o custo de cada porção", "O app calcula o custo por unidade do que você usa."], ["Coloque o seu tempo no preço", "O seu trabalho também precisa entrar na conta."], ["Escolha a sua margem", "Defina quanto de lucro você quer ter em cada venda."], ["Confira o que sobra", "No Caixa você vê o lucro do mês."]], "cta": ["Teste 7 dias grátis", "no seu celular, sem instalar nada", "price.cavyapp.com.br"]},l:"Preço no chute custa caro. Arraste para ver os 5 passos.\n\n1. Cadastre cada material, com o preço que pagou.\n2. Veja o custo de cada porção ou uso.\n3. Coloque o seu tempo no preço.\n4. Escolha a sua margem de lucro.\n5. Confira o que sobra no Caixa.\n\nO Cavy Price faz essas contas por você.\n\nTeste 7 dias grátis. Link na bio.\n\n#precificacao #empreendedorismo #pequenosnegocios #microempreendedor"},
+ {app:"Price",t:"Carrossel 2: MEI em 2027 (6 slides)",q:'Carrossel',tpl:'car',v:{"l1": "MEI em 2027", "l2": "o que muda\ncom o novo teto", "hi": "arraste", "app": "price", "name": "Carrossel MEI 2027", "steps": [["Teto de R$ 110 mil", "A partir de 1º de janeiro de 2027 o limite anual sobe de R$ 81 mil para R$ 110 mil."], ["Até 2 funcionários", "O MEI poderá ter até 2 empregados, com salário mínimo ou piso da categoria."], ["O DAS não muda pelo teto", "O valor do DAS depende do salário mínimo, e não do novo limite."], ["Acompanhe o que sobra", "No Cavy Price você vê quanto entra e quanto sobra no mês."]], "cta": ["Teste 7 dias grátis", "confirme as regras com seu contador", "price.cavyapp.com.br"]},l:"O teto do MEI vai subir. Arraste para ver o que muda em 2027.\n\nLimite anual de R$ 81 mil para R$ 110 mil, até 2 funcionários, e o DAS não muda por causa do teto (Lei Complementar 238/2026).\n\nConfirme as regras com seu contador.\n\nTeste 7 dias grátis. Link na bio.\n\n#mei #microempreendedor #empreendedorismo #pequenosnegocios"},
+ {app:"Training",t:"Carrossel 3: 3 dicas para aluno novo (5 slides)",q:'Carrossel',tpl:'car',v:{"l1": "Aluno novo?", "l2": "3 dicas para\nele ficar", "hi": "em janeiro", "app": "training", "name": "Carrossel aluno novo", "steps": [["Comece devagar", "Aumente carga e volume aos poucos, sem pressa de resultado."], ["Metas realistas", "20 a 30 minutos algumas vezes por semana já fazem diferença."], ["Treino sempre à mão", "No Cavy Training o aluno abre o treino no celular."]], "cta": ["Teste grátis", "treino do aluno no celular", "training.cavyapp.com.br"]},l:"Janeiro traz alunos novos cheios de vontade. Arraste para ver 3 dicas para eles ficarem.\n\n1. Comece devagar.\n2. Metas realistas.\n3. Treino sempre à mão, no celular.\n\nNo Cavy Training você monta o treino e o aluno abre no celular.\n\nTeste grátis. Link na bio.\n\n#personaltrainer #treino #fitness #projetoverao"},
  {app:"Price",t:"Post 1: MEI em 2027 (Feed)",q:'Pesquisa dezembro',tpl:"capa",v:{"fmt": "feed", "l1": "MEI em 2027", "l2": "teto sobe de R$ 81 mil\npara R$ 110 mil", "hi": "e agora?", "app": "price", "name": "Post MEI 2027", "handle": "@cavyapp"},l:"O teto do MEI vai subir.\n\nA partir de 1º de janeiro de 2027, o limite anual de faturamento passa de R$ 81 mil para R$ 110 mil (Lei Complementar 238/2026). O MEI também poderá ter até 2 funcionários.\n\nO aumento do teto, por si só, não muda o valor do DAS.\n\nNo Cavy Price você acompanha o faturamento do ano e o que sobra no fim do mês.\n\nConfirme as regras com seu contador.\n\nTeste 7 dias grátis. Link na bio.\n\n#mei #microempreendedor #empreendedorismo #pequenosnegocios"},
  {app:"Price",t:"Post 2: ressaca de janeiro (Feed)",q:'Pesquisa dezembro',tpl:"capa",v:{"fmt": "feed", "l1": "Ressaca\nde janeiro", "l2": "dezembro vendeu bem,\njaneiro pede caixa", "hi": "planeje o caixa", "app": "price", "name": "Post ressaca de janeiro", "handle": "@cavyapp"},l:"Dezembro vendeu bem? Janeiro costuma ser mais devagar, e impostos, fornecedores e custos fixos continuam chegando.\n\nÉ a chamada ressaca de janeiro. O que ajuda: saber quanto entra, quanto sai e quanto sobra de verdade.\n\nNo Cavy Price o Caixa mostra o que você tem para receber e o lucro por mês.\n\nTeste 7 dias grátis. Link na bio.\n\n#financas #caixa #pequenosnegocios #empreendedorismo"},
  {app:"Training",t:"Post 3: alunos novos em janeiro (Feed)",q:'Pesquisa dezembro',tpl:"capa",v:{"fmt": "feed", "l1": "Janeiro\nchegou", "l2": "alunos novos começam agora\nem ritmo de verão", "hi": "comece certo", "app": "training", "name": "Post alunos novos", "handle": "@cavyapp"},l:"Janeiro e fevereiro concentram a chegada de alunos novos, e a vontade de começar vem forte.\n\nPara o aluno ficar, comece devagar e aumente carga e volume aos poucos. Depois do começo, o foco passa a ser manter a frequência.\n\nNo Cavy Training você monta o treino e o aluno abre no celular, sempre à mão.\n\nTeste grátis. Link na bio.\n\n#personaltrainer #treino #fitness #projetoverao"},
@@ -673,6 +728,7 @@ function normPauta(p){
  return{title,sup,hi,items:items.slice(0,3),app:p.app==='Training'?'training':'price'};
 }
 function buildFrom(p,style,info){
+ if(p.tpl==='car'){const D=tCar(clone(p.v));D.forEach(x=>{x.name=p.t;x.caption=p.l;x.pk=p.t});return D}
  const n=normPauta(p);let P;
  if(style==='perg')P=tPergunta({q:n.title+(/[?!.]$/.test(n.title)?'':'?'),accent:n.sup||n.hi,app:n.app});
  else if(style==='dica')P=tDica({title:n.title,items:n.items,app:n.app});
@@ -684,9 +740,9 @@ function buildFrom(p,style,info){
  P.name=p.t;P.caption=p.l;P.pk=p.t;return P;
 }
 
-const TKEY={capa:tCapa,app:tApp,perg:tPergunta,dica:tDica,antes:tAntes,cta:tCTA};
-function loadPost(P,keepSid){S=P;fixUid(P);sel=null;msel=[];resetHist();syncFmt();fit();draw();renderProps();saveSoon()}
-function stash(){if(!S.layers.length)return;const i=SAVED.findIndex(s=>s.id===S.sid);if(i>=0)return;SAVED.unshift({id:'p'+Date.now(),name:(S.name||'Post')+' (anterior)',post:clone(S),thumb:mkThumb(S)});SAVED.length=Math.min(SAVED.length,14)}
+const TKEY={car:tCar,capa:tCapa,app:tApp,perg:tPergunta,dica:tDica,antes:tAntes,cta:tCTA};
+function loadPost(P,keepSid){if(Array.isArray(P)){loadDeck(P,0);return}DECK=[P];DI=0;S=P;fixUid(P);sel=null;msel=[];resetHist();syncFmt();renderStrip();fit();draw();renderProps();saveSoon()}
+function stash(){DECK[DI]=S;if(!S.layers.length)return;const i=SAVED.findIndex(s=>s.id===S.sid);if(i>=0)return;SAVED.unshift({id:'p'+Date.now(),name:(S.name||'Post')+' (anterior)',post:clone(S),deck:DECK.length>1?clone(DECK):null,thumb:mkThumb(S)});SAVED.length=Math.min(SAVED.length,14)}
 function mkThumb(P){const c=document.createElement('canvas'),k=180/P.w;c.width=180;c.height=Math.round(P.h*k);const x=c.getContext('2d');x.scale(k,k);drawPost(x,clone(P));return c.toDataURL('image/jpeg',.7)}
 
 /* ===== Biblioteca de textos, elementos e ícones ===== */
@@ -784,7 +840,7 @@ Object.assign(ACT,{
  async tpl(b){if(S.layers.length&&!(await ask('Trocar o post atual por este modelo?','Trocar')))return;stash();loadPost(TPL[+b.dataset.i].f());renderPanel()},
  usedTog(b){const p=PAUTAS[+b.dataset.i];markUsed(p.t,!USED.includes(p.t));renderPanel()},
  async refBuild(){const pi=+$('#rpau').value,st=$('#rsty').value,use=$('#rcol')&&$('#rcol').checked;REF.pauta=pi;REF.style=st;if(S.layers.length&&!(await ask('Trocar o post atual?','Trocar')))return;stash();loadPost(buildFrom(PAUTAS[pi],st,use?REF.info:null));toast('Post montado. Ajuste o que quiser.')},
- async pauta(b){const p=PAUTAS[+b.dataset.i];if(S.layers.length&&!(await ask('Trocar o post atual por "'+p.t+'"?','Trocar')))return;stash();const P=TKEY[p.tpl](clone(p.v));P.name=p.t;P.caption=p.l;P.pk=p.t;loadPost(P);toast('Post criado. Suba o print do app em Imagens.');},
+ async pauta(b){const p=PAUTAS[+b.dataset.i];if(S.layers.length&&!(await ask('Trocar o post atual por "'+p.t+'"?','Trocar')))return;stash();const P=TKEY[p.tpl](clone(p.v));(Array.isArray(P)?P:[P]).forEach(x=>{x.name=p.t;x.caption=p.l;x.pk=p.t});loadPost(P);toast('Post criado. Suba o print do app em Imagens.');},
  addText(){addLayer(mkText({text:'Seu texto aqui',w:900}))},
  addPreset(b){const o=Object.assign({text:'Seu texto aqui',w:900},TXT[+b.dataset.i][1]);addLayer(mkText(o))},
  addEl(b){addLayer(ELS[+b.dataset.i][2]())},
@@ -796,8 +852,8 @@ Object.assign(ACT,{
  imgDel(b){delete IMGS[b.dataset.id];for(const l of S.layers){if(l.src===b.dataset.id)l.hidden=true;if(l.shot===b.dataset.id)l.shot=null}if(S.bg.src===b.dataset.id)S.bg={t:'solid',c1:'#FFFFFF'};save();draw();renderPanel();renderProps()},
  bgSet(b){const x=BGS[+b.dataset.i];S.bg={t:'grad',c1:x[1],c2:x[2],ang:x[3]};commit();draw();renderPanel()},
  bgSolid(b){S.bg={t:'solid',c1:b.dataset.c};commit();draw();renderPanel()},
- saveCur(done){if(!S.sid)S.sid='p'+Date.now();const i=SAVED.findIndex(s=>s.id===S.sid),e={id:S.sid,name:S.name||'Post',post:clone(S),thumb:mkThumb(S),done:done===true||(i>=0&&SAVED[i].done&&done!==false)};if(i>=0)SAVED[i]=e;else SAVED.unshift(e);if(S.pk)markUsed(S.pk,true);save();renderPanel();if(done!==true)toast('Post salvo'+(S.pk?'. Pauta movida para Já utilizadas.':''))},
- open(b){const s=SAVED.find(x=>x.id===b.dataset.id);if(!s)return;const P=clone(s.post);P.sid=s.id;loadPost(P)},
+ saveCur(done){DECK[DI]=S;if(!S.sid)S.sid='p'+Date.now();DECK.forEach(p=>p.sid=S.sid);const i=SAVED.findIndex(s=>s.id===S.sid),e={id:S.sid,name:S.name||'Post',post:clone(S),deck:DECK.length>1?clone(DECK):null,thumb:mkThumb(DECK[0]),done:done===true||(i>=0&&SAVED[i].done&&done!==false)};if(i>=0)SAVED[i]=e;else SAVED.unshift(e);if(S.pk)markUsed(S.pk,true);save();renderPanel();if(done!==true)toast('Post salvo'+(S.pk?'. Pauta movida para Já utilizadas.':''))},
+ open(b){const s=SAVED.find(x=>x.id===b.dataset.id);if(!s)return;if(s.deck&&s.deck.length){const D=clone(s.deck);D.forEach(p=>p.sid=s.id);loadDeck(D,0);return}const P=clone(s.post);P.sid=s.id;loadPost(P)},
  delSaved(b){SAVED=SAVED.filter(s=>s.id!==b.dataset.id);save();renderPanel()},
 });
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const f=ACT[b.dataset.act];if(f){e.preventDefault();f(b)}});
@@ -807,15 +863,27 @@ let DL=null;
 try{if(window.claude&&claude.use)claude.use('downloads').then(d=>{DL=d}).catch(()=>{})}catch(e){}
 async function readyAll(){
  try{
-  const fams=new Set(['Outfit','Inter Tight']);S.layers.forEach(l=>{if(l.type==='text'&&l.font)fams.add(l.font)});
+  DECK[DI]=S;const fams=new Set(['Outfit','Inter Tight','Instrument Serif']);DECK.forEach(P=>P.layers.forEach(l=>{if(l.type==='text'&&l.font)fams.add(l.font)}));
   if(document.fonts&&document.fonts.load)await Promise.all([...fams].map(f=>document.fonts.load('700 40px "'+f+'"','Aa').catch(()=>{})));
   draw();
   for(let i=0;i<20&&Object.values(imgCache).some(e=>!e.ok&&!e.err);i++){await new Promise(r=>setTimeout(r,100))}
   draw();
  }catch(e){draw()}
 }
+async function slideBlob(P){const c=document.createElement('canvas');c.width=P.w;c.height=P.h;const x=c.getContext('2d');x.imageSmoothingQuality='high';drawPost(x,clone(P));return await new Promise(r=>c.toBlob(r,'image/png'))}
+const fname=n=>(n||'post').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9 _-]/g,'').trim().replace(/\s+/g,'-')||'post';
 $('#ver').onclick=async()=>{
  sel=null;msel=[];placeSel();renderProps();await readyAll();
+ if(DECK.length>1){
+  const bl=[];for(const P of DECK)bl.push(await slideBlob(P));
+  if(bl.some(b=>!b)){toast('Não consegui gerar as imagens');return}
+  ACT.saveCur(true);if(S.pk){markUsed(S.pk,true);if(curTab==='pau')renderPanel()}
+  const urls=bl.map(b=>URL.createObjectURL(b)),nm=fname(S.name);
+  modal('<h3>Carrossel pronto: '+bl.length+' slides</h3><div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:8px">'+urls.map((u,i)=>'<div style="flex:none;width:150px"><img src="'+u+'" alt="Slide '+(i+1)+'" style="width:100%;border-radius:8px"><div style="font-size:11px;text-align:center;color:#6a6585">Slide '+(i+1)+'</div></div>').join('')+'</div><div class="row" style="justify-content:center;margin-top:8px"><button class="btn pri" id="dl">Salvar todos os PNG</button><button class="btn" id="cc">Copiar legenda</button><button class="btn" id="cl">Fechar</button></div><p class="hint" style="text-align:center">No iPhone, segure cada imagem e toque em Salvar na Fototeca. Poste na ordem dos números. Tamanho '+S.w+' x '+S.h+'.</p>');
+  $('#cl').onclick=()=>{closeModal();urls.forEach(u=>URL.revokeObjectURL(u))};$('#cc').onclick=()=>copyText(S.caption||'');
+  $('#dl').onclick=async()=>{if(!DL){toast('Aqui o download direto não está disponível. Segure cada imagem para salvar.');return}
+   try{for(let i=0;i<bl.length;i++)await DL.save({filename:nm+'-'+String(i+1).padStart(2,'0')+'.png',data:bl[i]});toast('Salvos')}catch(err){toast(err&&err.code==='declined'?'Download cancelado':'Não consegui salvar. Segure cada imagem para salvar.')}};
+  return}
  cv.toBlob(blob=>{
   if(!blob){toast('Não consegui gerar a imagem');return}
   ACT.saveCur(true);if(S.pk){markUsed(S.pk,true);if(curTab==='pau')renderPanel()}toast('Post finalizado e salvo em Meus posts'+(S.pk?'. Pauta movida para Já utilizadas.':''));
@@ -832,9 +900,9 @@ $('#ver').onclick=async()=>{
 /* ===== Início ===== */
 function boot(){
  const d=load();
- if(d&&d.layers){S=d;fixUid(S)}
- else{const p=PAUTAS.find(x=>x.t==='Link de agendamento')||PAUTAS[0];S=TKEY[p.tpl](clone(p.v));S.name=p.t;S.caption=p.l}
- resetHist();syncFmt();renderTabs();renderPanel();fit();draw();renderProps();
+ if(d&&d.layers){S=d;fixUid(S);if(window.__deck&&window.__deck.length>1){DECK=window.__deck;DI=Math.min(window.__di||0,DECK.length-1);S=DECK[DI];DECK.forEach(fixUid)}else{DECK=[S];DI=0}}
+ else{const p=PAUTAS.find(x=>x.t==='Link de agendamento')||PAUTAS[0];S=TKEY[p.tpl](clone(p.v));S.name=p.t;S.caption=p.l;DECK=[S];DI=0}
+ resetHist();syncFmt();renderTabs();renderPanel();renderStrip();fit();draw();renderProps();
  addEventListener('resize',()=>{fit()});
  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{draw();if(curTab==='tpl'||curTab==='el')renderPanel()});
  setTimeout(()=>{draw();if(curTab==='tpl')renderPanel()},1500);
