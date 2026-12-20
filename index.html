@@ -42,6 +42,9 @@ button{cursor:pointer}
 .stagewrap{display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;padding:16px;min-width:0;min-height:0;overflow:auto;background:#ECE7F6}
 #stage{position:relative;touch-action:none;box-shadow:0 10px 40px rgba(40,20,80,.22);background:#fff;flex:none}
 #cv{display:block;width:100%;height:100%}
+#ftb{position:absolute;z-index:6;display:none;gap:4px;align-items:center;background:#fff;border:1px solid var(--linha);border-radius:999px;padding:4px 6px;box-shadow:0 6px 20px rgba(40,20,80,.25);white-space:nowrap}
+#ftb{scrollbar-width:none}#ftb::-webkit-scrollbar{display:none}
+#ftb button{flex:none;border:0;background:transparent;font:700 11.5px var(--body);padding:4px 7px;border-radius:999px;cursor:pointer;color:var(--tinta)}#ftb button:hover{background:var(--violeta-s)}
 #sel{position:absolute;left:0;top:0;border:2px solid var(--violeta);pointer-events:none;display:none;transform-origin:center}
 .hd{position:absolute;width:20px;height:20px;border-radius:50%;background:#fff;border:2px solid var(--violeta);pointer-events:auto;touch-action:none}
 .hd.rs{right:-11px;bottom:-11px;cursor:nwse-resize}
@@ -243,7 +246,7 @@ function drawLayer(c,l){
  }else if(l.type==='image'){
   const im=IMGS[l.src]?getImg(IMGS[l.src]):getImg(l.src);
   c.save();rr(c,0,0,w,h,l.radius);if(!l.shadow)c.clip();else{c.fillStyle='#fff';c.fill();c.clip()}
-  if(im){const r=Math.max(w/im.width,h/im.height),r2=Math.min(w/im.width,h/im.height),k=l.fit==='contain'?r2:r,dw=im.width*k,dh=im.height*k;c.shadowColor='transparent';c.drawImage(im,(w-dw)/2,(h-dh)/2,dw,dh)}else{c.fillStyle=VIOS;c.fillRect(0,0,w,h)}
+  if(im){const r=Math.max(w/im.width,h/im.height),r2=Math.min(w/im.width,h/im.height),k=(l.fit==='contain'?r2:r)*(l.zoom||1),dw=im.width*k,dh=im.height*k;c.shadowColor='transparent';c.drawImage(im,(w-dw)*((l.fx==null?50:l.fx)/100),(h-dh)*((l.fy==null?50:l.fy)/100),dw,dh);if(l.dark){c.fillStyle='rgba(10,5,25,'+(l.dark/100)+')';c.fillRect(0,0,w,h)}}else{c.fillStyle=VIOS;c.fillRect(0,0,w,h)}
   c.restore();
  }
  c.restore();
@@ -284,8 +287,17 @@ function placeMulti(){
  let m=$('#msel');if(!m){m=document.createElement('div');m.id='msel';m.style.cssText='position:absolute;left:0;top:0;width:0;height:0;pointer-events:none';stage.appendChild(m)}
  m.innerHTML=msel.length>1?S.layers.filter(l=>msel.includes(l.id)).map(l=>'<div style="position:absolute;box-sizing:border-box;border:2px dashed var(--violeta);background:rgba(123,79,208,.08);left:'+l.x*K+'px;top:'+l.y*K+'px;width:'+l.w*K+'px;height:'+l.h*K+'px;transform:rotate('+(l.rot||0)+'deg)"></div>').join(''):'';
 }
+function placeFloat(l){
+ let f=$('#ftb');if(!f){f=document.createElement('div');f.id='ftb';stage.appendChild(f)}
+ if(!l||l.hidden||(drag&&drag.moved)){f.style.display='none';return}
+ const sv=(d,t)=>'<button data-act="'+d+'" aria-label="'+t+'" title="'+t+'">'+t+'</button>';
+ let h=sv('dup','Duplicar')+sv('front','Frente')+sv('back','Trás')+sv('lock','Travar')+sv('del','Excluir');
+ if(l.type==='text')h='<button data-act="szm" title="Letra menor">A-</button><button data-act="szp" title="Letra maior">A+</button>'+['#FFFFFF','#1C1A2E','#E0489E','#7B4FD0'].map(c=>'<button data-act="fcol" data-c="'+c+'" style="width:22px;height:22px;padding:0;border-radius:50%;background:'+c+';border:1.5px solid #0003" aria-label="Cor"></button>').join('')+h;
+ f.innerHTML=h;f.style.maxWidth=Math.max(160,S.w*K-8)+'px';f.style.overflowX='auto';f.style.display='flex';
+ const top=l.y*K-52;f.style.left=Math.max(0,Math.min(S.w*K-f.offsetWidth,(l.x+l.w/2)*K-f.offsetWidth/2))+'px';f.style.top=(top<4?(l.y+l.h)*K+44:top)+'px';
+}
 function placeSel(){
- const d=$('#sel'),l=selLayer();placeMulti();
+ const d=$('#sel'),l=selLayer();placeMulti();placeFloat(l);
  if(!l||l.hidden){d.style.display='none';return}
  d.style.display='block';d.style.left=l.x*K+'px';d.style.top=l.y*K+'px';d.style.width=l.w*K+'px';d.style.height=l.h*K+'px';d.style.transform='rotate('+(l.rot||0)+'deg)';
 }
@@ -300,16 +312,26 @@ function hit(px,py){
  return null;
 }
 const lockRatio=l=>l.type==='icon'||l.type==='phone'||(l.type==='brand'&&l.kind!=='word')||(l.type==='shape'&&['circle','sparkle','star','heart','burst','ring','blob'].includes(l.kind));
-function guides(v,h){$('#gv').style.display=v?'block':'none';$('#gh').style.display=h?'block':'none';if(v)$('#gv').style.left=(S.w/2*K)+'px';if(h)$('#gh').style.top=(S.h/2*K)+'px'}
+function guides(v,h){const gv=$('#gv'),gh=$('#gh');gv.style.display=v!=null&&v!==false?'block':'none';gh.style.display=h!=null&&h!==false?'block':'none';if(v!=null&&v!==false)gv.style.left=((v===true?S.w/2:v)*K)+'px';if(h!=null&&h!==false)gh.style.top=((h===true?S.h/2:h)*K)+'px'}
+function snapMove(l,ids){
+ const T=10/K*0.5+4,xs=[0,S.w/2,S.w,60,S.w-60],ys=[0,S.h/2,S.h,60,S.h-60];
+ for(const o of S.layers){if(o===l||o.hidden||ids.includes(o.id))continue;xs.push(o.x,o.x+o.w/2,o.x+o.w);ys.push(o.y,o.y+o.h/2,o.y+o.h)}
+ let bx=null,by=null,dx=T,dy=T;
+ for(const t of xs)for(const p of [l.x,l.x+l.w/2,l.x+l.w]){const d=Math.abs(t-p);if(d<dx){dx=d;bx=[t,p]}}
+ for(const t of ys)for(const p of [l.y,l.y+l.h/2,l.y+l.h]){const d=Math.abs(t-p);if(d<dy){dy=d;by=[t,p]}}
+ if(bx)l.x+=bx[0]-bx[1];if(by)l.y+=by[0]-by[1];
+ guides(bx?bx[0]:null,by?by[0]:null);
+}
 const stage=$('#stage');
 stage.addEventListener('pointerdown',e=>{
- if(!S)return;const p=pt(e),hd=e.target.dataset&&e.target.dataset.h;
+ if(!S||(e.target.closest&&e.target.closest('#ftb')))return;const p=pt(e),hd=e.target.dataset&&e.target.dataset.h;
  if(hd&&selLayer()){const l=selLayer();drag={mode:hd,l,w0:l.w,size0:l.size||0,ratio:l.w/Math.max(1,l.h),moved:false};stage.setPointerCapture(e.pointerId);e.preventDefault();return}
  const l=hit(p.x,p.y);
  if(l&&(e.shiftKey||e.ctrlKey||e.metaKey)){
   const cur=selIds(),i=cur.indexOf(l.id);if(i>=0)cur.splice(i,1);else cur.push(l.id);setMulti(cur);e.preventDefault();return}
  if(l&&msel.length>1&&msel.includes(l.id)){
   drag={mode:'gmove',px:p.x,py:p.y,st:S.layers.filter(x=>msel.includes(x.id)).map(x=>[x,x.x,x.y]),moved:false};stage.setPointerCapture(e.pointerId);e.preventDefault();return}
+ if(l&&l.g&&!(e.shiftKey||e.ctrlKey||e.metaKey)){const ids=S.layers.filter(x=>x.g===l.g&&!x.hidden).map(x=>x.id);if(ids.length>1){setMulti(ids);drag={mode:'gmove',px:p.x,py:p.y,st:S.layers.filter(x=>ids.includes(x.id)).map(x=>[x,x.x,x.y]),moved:false};stage.setPointerCapture(e.pointerId);e.preventDefault();return}}
  if(l){setSel(l.id);drag={mode:'move',l,ox:p.x-l.x,oy:p.y-l.y,moved:false};stage.setPointerCapture(e.pointerId);e.preventDefault()}
  else{if(sel||msel.length)setSel(null);drag={mode:'marq',x0:p.x,y0:p.y,add:false,moved:false};stage.setPointerCapture(e.pointerId);e.preventDefault()}
 });
@@ -323,10 +345,8 @@ stage.addEventListener('pointermove',e=>{
   const ids=S.layers.filter(l=>!l.hidden&&!l.locked&&l.x<x+w&&l.x+l.w>x&&l.y<y+h&&l.y+l.h>y).map(l=>l.id);
   drag.ids=ids;msel=ids.length>1?ids:[];placeMulti();return}
  if(drag.mode==='move'){
-  l.x=p.x-drag.ox;l.y=p.y-drag.oy;let gv=false,gh=false;
-  if(Math.abs(l.x+l.w/2-S.w/2)<12){l.x=S.w/2-l.w/2;gv=true}
-  if(Math.abs(l.y+l.h/2-S.h/2)<12){l.y=S.h/2-l.h/2;gh=true}
-  guides(gv,gh);
+  l.x=p.x-drag.ox;l.y=p.y-drag.oy;
+  if(!(e.altKey))snapMove(l,[l.id]);else guides(null,null);
  }else if(drag.mode==='rs'){
   const cx=l.x+l.w/2,cy=l.y+l.h/2,a=-(l.rot||0)*Math.PI/180,dx=p.x-cx,dy=p.y-cy;
   const vx=dx*Math.cos(a)-dy*Math.sin(a),vy=dx*Math.sin(a)+dy*Math.cos(a);
@@ -347,7 +367,7 @@ stage.addEventListener('pointermove',e=>{
  }
  draw();
 });
-function endDrag(){if(!drag)return;const m=drag.moved;
+function endDrag(){if(!drag)return;const m=drag.moved;setTimeout(()=>{if(!drag)placeSel()},0);
  if(drag.mode==='marq'){const q=$('#mq');if(q)q.style.display='none';const ids=drag.ids||[];drag=null;if(m)setMulti(ids);return}drag=null;guides(false,false);if(m){commit();renderProps()}}
 stage.addEventListener('pointerup',endDrag);stage.addEventListener('pointercancel',endDrag);
 stage.addEventListener('dblclick',()=>{const t=$('#props textarea[data-k=text]');if(t){t.focus();t.select()}});
@@ -390,6 +410,7 @@ document.addEventListener('keydown',e=>{
  if(m&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo();return}
  if(m&&e.key.toLowerCase()==='y'){e.preventDefault();redo();return}
  const kk=e.key.toLowerCase();
+ if(m&&kk==='g'&&selIds().length){e.preventDefault();e.shiftKey?ACT.ungroup():ACT.group();return}
  if(m&&kk==='c'&&selIds().length){e.preventDefault();doCopy();return}
  if(m&&kk==='x'&&selIds().length){e.preventDefault();doCopy();del();toast('Recortado');return}
  if(m&&kk==='v'&&CLIP.length){e.preventDefault();doPaste();return}
@@ -463,7 +484,7 @@ function propsFor(l){
   for(const id in IMGS)h+='<button class="cell" data-act="phoneShot" data-id="'+id+'" style="padding:2px;min-height:56px"><img src="'+IMGS[id]+'" alt="" style="height:56px"></button>';
   h+='</div>'+(Object.keys(IMGS).length?'':'<p class="hint">Suba um print do app na aba Imagens.</p>');
  }else if(l.type==='image'){
-  h+='<div class="row"><button class="btn sm pri" data-act="imgBg">Usar como fundo da arte</button></div>';h+=R('Encaixe',sel2('fit',l.fit,[['cover','Preencher'],['contain','Mostrar inteira']]));h+=R('Cantos',num('radius',l.radius,0,600,1)+rng('radius',l.radius,0,600,1));
+  h+='<div class="row"><button class="btn sm pri" data-act="imgBg">Usar como fundo da arte</button></div>';h+=R('Encaixe',sel2('fit',l.fit,[['cover','Preencher'],['contain','Mostrar inteira']]));h+=R('Zoom',rng('zoom',l.zoom||1,1,3,.05));h+=R('Esquerda e direita',rng('fx',l.fx==null?50:l.fx,0,100,1));h+=R('Cima e baixo',rng('fy',l.fy==null?50:l.fy,0,100,1));h+=R('Escurecer',rng('dark',l.dark||0,0,85,1));h+=R('Cantos',num('radius',l.radius,0,600,1)+rng('radius',l.radius,0,600,1));
  }
  h+='<h3 style="margin-top:14px">Posição</h3>';
  h+=R('X',num('x',l.x,-2000,4000,1));h+=R('Y',num('y',l.y,-2000,4000,1));h+=R('Largura',num('w',l.w,20,4000,1)+(l.type==='text'&&l.fit?'<div class="hint">Automática</div>':''));
@@ -517,9 +538,14 @@ document.addEventListener('click',e=>{
 });
 function multiProps(){
  const B=(a,t)=>'<button class="btn sm" data-act="mal" data-v="'+a+'">'+t+'</button>';
- return '<h3>'+msel.length+' elementos</h3><p class="hint">Arraste para mover todos juntos. Shift e clique adiciona ou tira um elemento. Setas movem.</p><div class="sec"><h3>Alinhar entre si</h3><div class="row" style="flex-wrap:wrap;gap:6px">'+B('l','Esquerda')+B('cx','Centro')+B('r','Direita')+B('t','Topo')+B('cy','Meio')+B('b','Base')+'</div></div><div class="sec"><h3>Na arte</h3><div class="row" style="flex-wrap:wrap;gap:6px">'+B('ax','Centralizar na largura')+B('ay','Centralizar na altura')+'</div></div><div class="row" style="gap:6px"><button class="btn sm" data-act="dup">Duplicar</button><button class="btn sm" data-act="lockSel">Travar</button><button class="btn sm" data-act="del">Excluir</button><button class="btn sm" data-act="unsel">Limpar seleção</button></div>';
+ return '<h3>'+msel.length+' elementos</h3><p class="hint">Arraste para mover todos juntos. Shift e clique adiciona ou tira um elemento. Setas movem.</p><div class="sec"><h3>Alinhar entre si</h3><div class="row" style="flex-wrap:wrap;gap:6px">'+B('l','Esquerda')+B('cx','Centro')+B('r','Direita')+B('t','Topo')+B('cy','Meio')+B('b','Base')+'</div></div><div class="sec"><h3>Na arte</h3><div class="row" style="flex-wrap:wrap;gap:6px">'+B('ax','Centralizar na largura')+B('ay','Centralizar na altura')+'</div></div><div class="row" style="gap:6px"><button class="btn sm" data-act="dup">Duplicar</button><button class="btn sm" data-act="group">Agrupar</button><button class="btn sm" data-act="ungroup">Desagrupar</button><button class="btn sm" data-act="lockSel">Travar</button><button class="btn sm" data-act="del">Excluir</button><button class="btn sm" data-act="unsel">Limpar seleção</button></div>';
 }
 const ACT={
+ szm(){const l=selLayer();if(l&&l.type==='text'){l.size=Math.max(14,Math.round(l.size*.9));commit();draw();placeSel();renderProps()}},
+ szp(){const l=selLayer();if(l&&l.type==='text'){l.size=Math.min(400,Math.round(l.size*1.1));commit();draw();placeSel();renderProps()}},
+ fcol(b){const l=selLayer();if(l&&l.type==='text'){l.color=b.dataset.c;commit();draw();renderProps()}},
+ group(){const ids=selIds();if(ids.length<2){toast('Selecione 2 ou mais elementos');return}const g='g'+Date.now();S.layers.forEach(l=>{if(ids.includes(l.id))l.g=g});commit();toast('Agrupados. Clique em um para mover todos.');renderProps()},
+ ungroup(){const ids=selIds();S.layers.forEach(l=>{if(ids.includes(l.id)||(l.g&&S.layers.some(o=>ids.includes(o.id)&&o.g===l.g)))delete l.g});commit();toast('Desagrupado');renderProps()},
  imgBg(){const l=selLayer();if(!l||l.type!=='image')return;l.x=0;l.y=0;l.w=S.w;l.h=S.h;l.rot=0;l.fit='cover';l.radius=0;l.shadow=false;const i=S.layers.indexOf(l);S.layers.splice(i,1);S.layers.unshift(l);commit();draw();placeSel();renderProps()},
  lockL(b){const l=S.layers.find(x=>x.id===b.dataset.id);if(!l)return;l.locked=!l.locked;if(l.locked){if(sel===l.id)sel=null;msel=msel.filter(i=>i!==l.id)}commit();draw();placeSel();renderProps()},
  lockSel(){const ids=selIds();for(const l of S.layers)if(ids.includes(l.id))l.locked=true;sel=null;msel=[];commit();draw();placeSel();renderProps();toast('Travado. Para soltar, toque no cadeado em Camadas.')},
@@ -616,7 +642,7 @@ function tPasso(v){const P=newPost(1080,1350);P.bg={t:'grad',c1:'#3A1B66',c2:'#E
  P.layers.push(mkShape('rect',{x:0,y:0,w:1080,h:1350,fill:'rgba(18,8,40,.30)',radius:0,shadow:false}),
   mkText({x:60,y:80,w:700,size:40,weight:600,color:'#FFFFFF',op:.85,text:v.handle||'@cavyapp'}),
   mkText({x:760,y:80,w:260,size:40,weight:700,color:'#FFFFFF',op:.85,align:'right',text:v.i+'/'+v.n}),
-  mkText({x:70,y:170,w:940,size:440,weight:400,italic:true,font:'Instrument Serif',color:'#FBE3F1',lh:1,text:String(v.k)}));
+  mkText({x:70,y:v.big?250:170,w:940,size:v.big?210:440,weight:400,italic:true,font:'Instrument Serif',color:'#FBE3F1',lh:1,text:String(v.k)}));
  const t=mkText({x:70,y:0,w:940,size:92,weight:800,color:'#FFFFFF',lh:1.05,text:v.title}),b=mkText({x:70,y:0,w:900,size:54,weight:500,color:'#FFFFFF',lh:1.25,text:v.text});
  layText(t);layText(b);t.y=640;b.y=t.y+t.h+34;
  P.layers.push(t,b,mkBrand('word',{x:70,y:1230,w:300,h:80,color:'#FFFFFF',sub:v.app||'price'}));
@@ -631,7 +657,7 @@ function tFim(v){const P=newPost(1080,1350);P.bg={t:'grad',c1:ROSA,c2:VIO,ang:16
 function tCar(v){
  const cover=tCapa({fmt:'feed',l1:v.l1,l2:v.l2,hi:v.hi,app:v.app,name:v.name});
  const n=v.steps.length+2,out=[cover];
- v.steps.forEach((s,i)=>out.push(tPasso({k:i+1,i:i+2,n,title:s[0],text:s[1],app:v.app,name:v.name})));
+ v.steps.forEach((s,i)=>out.push(tPasso({k:s[2]||i+1,big:!!s[2],i:i+2,n,title:s[0],text:s[1],app:v.app,name:v.name})));
  out.push(tFim({q:v.cta[0],accent:v.cta[1],url:v.cta[2],name:v.name}));
  return out}
 function tCTA(v){const P=newPost(1080,1920);P.bg={t:'grad',c1:ROSA,c2:VIO,ang:160};
@@ -651,6 +677,8 @@ const TPL=[
  {n:'Em branco',d:'Comece do zero',f:tBlank},
 ];
 const PAUTAS=[
+ {app:"Price",t:"Carrossel 4: mito ou verdade (6 slides)",q:'Carrossel',tpl:'car',v:{"l1": "Mito ou verdade?", "l2": "precificação\nsem mistério", "hi": "arraste", "app": "price", "name": "Carrossel mito ou verdade", "steps": [["Quem vende mais lucra mais", "Nem sempre. Sem saber o custo, dá para vender muito e sobrar pouco.", "Mito"], ["O preço certo parte do custo", "Some os materiais, o seu tempo e a margem de lucro que você quer.", "Verdade"], ["Calcular preço é coisa de planilha", "O Cavy Price calcula o custo e o preço de venda por você.", "Mito"], ["Dá para começar hoje", "Cadastre o primeiro material e veja quanto sobra.", "Verdade"]], "cta": ["Teste 7 dias grátis", "clique no link da bio e conheça o Cavy Price", "price.cavyapp.com.br"]},l:"Mito ou verdade? Arraste e confira.\n\nMito: quem vende mais lucra mais.\nVerdade: o preço certo parte do custo.\nMito: calcular preço é coisa de planilha.\nVerdade: dá para começar hoje.\n\nO Cavy Price calcula o custo e o preço de venda por você.\n\nTeste 7 dias grátis. Link na bio.\n\n#precificacao #empreendedorismo #pequenosnegocios"},
+ {app:"Price",t:"Carrossel 5: antes e depois da agenda (5 slides)",q:'Carrossel',tpl:'car',v:{"l1": "Do áudio", "l2": "ao link de\nagendamento", "hi": "arraste", "app": "price", "name": "Carrossel antes e depois", "steps": [["Antes: áudios para marcar", "O cliente manda mensagem, você responde, combina e anota no caderno.", "Antes"], ["Depois: link de agendamento", "O cliente escolhe o serviço, o dia e o horário sozinho.", "Depois"], ["Você só confirma", "A agenda do Cavy Price fica organizada no celular.", "Agenda"]], "cta": ["Teste 7 dias grátis", "clique no link da bio e conheça o Cavy Price", "price.cavyapp.com.br"]},l:"Do áudio ao link. Arraste para ver a diferença.\n\nAntes: mensagem, resposta, combinar horário, anotar no caderno.\nDepois: o cliente escolhe o serviço, o dia e o horário sozinho pelo link.\n\nVocê só confirma.\n\nTeste 7 dias grátis. Link na bio.\n\n#agendaonline #organizacao #empreendedorismofeminino"},
  {app:"Price",t:"Carrossel 1: 5 passos para precificar (7 slides)",q:'Carrossel',tpl:'car',v:{"l1": "5 passos", "l2": "para precificar\ndo jeito certo", "hi": "sem chute", "app": "price", "name": "Carrossel 5 passos", "steps": [["Cadastre cada material", "Anote o que você compra e o preço que pagou."], ["Veja o custo de cada porção", "O app calcula o custo por unidade do que você usa."], ["Coloque o seu tempo no preço", "O seu trabalho também precisa entrar na conta."], ["Escolha a sua margem", "Defina quanto de lucro você quer ter em cada venda."], ["Confira o que sobra", "No Caixa você vê o lucro do mês."]], "cta": ["Teste 7 dias grátis", "clique no link da bio e conheça o Cavy Price", "price.cavyapp.com.br"]},l:"Preço no chute custa caro. Arraste para ver os 5 passos.\n\n1. Cadastre cada material, com o preço que pagou.\n2. Veja o custo de cada porção ou uso.\n3. Coloque o seu tempo no preço.\n4. Escolha a sua margem de lucro.\n5. Confira o que sobra no Caixa.\n\nO Cavy Price faz essas contas por você.\n\nTeste 7 dias grátis. Link na bio.\n\n#precificacao #empreendedorismo #pequenosnegocios #microempreendedor"},
  {app:"Price",t:"Carrossel 2: MEI em 2027 (6 slides)",q:'Carrossel',tpl:'car',v:{"l1": "MEI em 2027", "l2": "o que muda\ncom o novo teto", "hi": "arraste", "app": "price", "name": "Carrossel MEI 2027", "steps": [["Teto de R$ 110 mil", "A partir de 1º de janeiro de 2027 o limite anual sobe de R$ 81 mil para R$ 110 mil."], ["Até 2 funcionários", "O MEI poderá ter até 2 empregados, com salário mínimo ou piso da categoria."], ["O DAS não muda pelo teto", "O valor do DAS depende do salário mínimo, e não do novo limite."], ["Acompanhe o que sobra", "No Cavy Price você vê quanto entra e quanto sobra no mês."]], "cta": ["Teste 7 dias grátis", "clique no link da bio e conheça o Cavy Price", "price.cavyapp.com.br"]},l:"O teto do MEI vai subir. Arraste para ver o que muda em 2027.\n\nLimite anual de R$ 81 mil para R$ 110 mil, até 2 funcionários, e o DAS não muda por causa do teto (Lei Complementar 238/2026).\n\nConfirme as regras com seu contador.\n\nTeste 7 dias grátis. Link na bio.\n\n#mei #microempreendedor #empreendedorismo #pequenosnegocios"},
  {app:"Training",t:"Carrossel 3: 3 dicas para aluno novo (5 slides)",q:'Carrossel',tpl:'car',v:{"l1": "Aluno novo?", "l2": "3 dicas para\nele ficar", "hi": "em janeiro", "app": "training", "name": "Carrossel aluno novo", "steps": [["Comece devagar", "Aumente carga e volume aos poucos, sem pressa de resultado."], ["Metas realistas", "20 a 30 minutos algumas vezes por semana já fazem diferença."], ["Treino sempre à mão", "No Cavy Training o aluno abre o treino no celular."]], "cta": ["Teste grátis", "clique no link da bio e conheça o Cavy Training", "training.cavyapp.com.br"]},l:"Janeiro traz alunos novos cheios de vontade. Arraste para ver 3 dicas para eles ficarem.\n\n1. Comece devagar.\n2. Metas realistas.\n3. Treino sempre à mão, no celular.\n\nNo Cavy Training você monta o treino e o aluno abre no celular.\n\nTeste grátis. Link na bio.\n\n#personaltrainer #treino #fitness #projetoverao"},
@@ -678,6 +706,7 @@ const PAUTAS=[
  {app:'Price',t:'Datas para vender mais',q:'Antes de cada data',tpl:'dica',v:{title:'Datas para planejar o seu preço',items:['Dia das Mães: 2º domingo de maio','Dia dos Namorados: 12 de junho','Dia do Cliente: 15 de setembro']},l:'Planeje preço, estoque e agenda antes das datas que mais vendem.\n\nO Cavy Price calcula o preço com lucro e controla o estoque.\n\nTeste 7 dias grátis. Link na bio.\n\n#datascomemorativas #vendas #pequenosnegocios'},
 ];
 /* ===== Referência e pauta ===== */
+async function impAll(f){try{const j=JSON.parse(await f.text());if(j.app!=='cavy-studio')throw 0;Object.assign(IMGS,j.imgs||{});for(const s of j.saved||[])if(!SAVED.some(x=>x.id===s.id))SAVED.push(s);for(const u of j.used||[])markUsed(u,true);save();renderPanel();toast('Backup importado: '+((j.saved||[]).length)+' posts')}catch(e){toast('Esse arquivo não parece um backup do Cavy Studio')}}
 let USED=[];try{USED=JSON.parse(localStorage.getItem('cavy_studio_used')||'[]')}catch(e){}
 function saveUsed(){try{localStorage.setItem('cavy_studio_used',JSON.stringify(USED))}catch(e){}}
 function markUsed(t,on){const i=USED.indexOf(t);if(on&&i<0)USED.push(t);if(!on&&i>=0)USED.splice(i,1);saveUsed()}
@@ -790,11 +819,11 @@ function thumbLayer(cvs,l){
 }
 
 /* ===== Imagens do usuário ===== */
-function fileToData(f){return new Promise((res,rej)=>{const r=new FileReader();r.onerror=rej;r.onload=()=>{const im=new Image();im.onerror=rej;im.onload=()=>{const m=1600,k=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(f.type==='image/png'?c.toDataURL('image/png'):c.toDataURL('image/jpeg',.88))};im.src=r.result};r.readAsDataURL(f)})}
+function fileToData(f){return new Promise((res,rej)=>{const r=new FileReader();r.onerror=rej;r.onload=()=>{const im=new Image();im.onerror=rej;im.onload=()=>{const m=1400,k=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(f.type==='image/png'&&f.size<350000?c.toDataURL('image/png'):c.toDataURL('image/jpeg',.82))};im.src=r.result};r.readAsDataURL(f)})}
 const loadImg=src=>new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=src});
 
 /* ===== Painel esquerdo ===== */
-const TABS=[['tpl','Modelos'],['ref','Referência'],['pau','Pautas'],['txt','Texto'],['el','Elementos'],['ico','Ícones'],['fnt','Fontes'],['img','Imagens'],['bg','Fundo'],['sav','Meus posts']];
+const TABS=[['tpl','Modelos'],['ref','Referência'],['pau','Pautas'],['txt','Texto'],['el','Elementos'],['ico','Ícones'],['fnt','Fontes'],['img','Imagens'],['bg','Fundo'],['cal','Calendário'],['sav','Meus posts']];
 const BGS=[['Lilás suave','#E6D8F8','#F8EDF6',160],['Rosa e violeta',ROSA,VIO,150],['Violeta',VIO,VIOD,160],['Tinta',TINTA,'#3A2F63',160],['Rosa suave','#FBE3F1','#F6F3FC',170],['Branco','#FFFFFF','#F6F3FC',180],['Pôr do sol',ROSA,'#FFB36B',150],['Menta','#CFF5E3','#F6F3FC',170]];
 function renderTabs(){$('#tabs').innerHTML=TABS.map(([k,n])=>'<button class="tab" role="tab" aria-selected="'+(k===curTab)+'" data-act="tab" data-k="'+k+'">'+n+'</button>').join('')}
 function renderPanel(){
@@ -824,20 +853,36 @@ function renderPanel(){
   if(S.bg.t==='solid')h+=R('Cor','<input type="color" data-k="c1" data-s="bg" value="'+hex6(S.bg.c1)+'">');
   if(S.bg.t==='img')h+=R('Escurecer',rng('dim',S.bg.dim||0,0,.8,.05,'bg'));
  }else if(curTab==='sav'){
-  h='<h3>Meus posts</h3><button class="btn pri" data-act="saveCur" style="width:100%;margin-bottom:12px">Salvar o post atual</button><p class="hint">Guardados só neste navegador.</p><div class="grid g2">'+SAVED.map(s=>'<div class="cell" style="padding:6px"><img src="'+s.thumb+'" alt="" style="height:auto"><b style="font-size:12px">'+esc(s.name)+'</b>'+(s.done?'<span style="align-self:flex-start;font-size:11px;font-weight:700;color:#fff;background:var(--violeta);border-radius:999px;padding:2px 8px">Finalizado</span>':'<span style="font-size:11px;color:var(--suave)">Rascunho</span>')+'<div style="display:flex;gap:4px"><button class="btn sm" data-act="open" data-id="'+s.id+'">Abrir</button><button class="btn sm" data-act="delSaved" data-id="'+s.id+'" style="color:#B3261E">Apagar</button></div></div>').join('')+'</div>'+(SAVED.length?'':'<p class="hint">Nenhum post salvo ainda.</p>');
+  let len=0;try{len=(localStorage.getItem(LS)||'').length}catch(x){}
+  const mb=Math.round(len/1e5)/10,pc=Math.min(100,Math.round(len/5e4));
+  h='<h3>Meus posts</h3><button class="btn pri" data-act="saveCur" style="width:100%;margin-bottom:12px">Salvar o post atual</button>'+
+  '<div class="card"><b style="font-size:12px">Espaço usado: '+mb+' MB de cerca de 5 MB</b><div style="height:6px;border-radius:6px;background:#E4DDF3;margin:6px 0"><div style="height:6px;border-radius:6px;width:'+pc+'%;background:'+(pc>80?'#B3261E':'linear-gradient(90deg,'+ROSA+','+VIO+')')+'"></div></div>'+(pc>80?'<p style="color:#B3261E;margin:0 0 6px;font-size:12px">Quase cheio. Exporte um backup e apague imagens que não usa.</p>':'')+'<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm" data-act="expAll">Exportar backup</button><label class="btn sm">Importar backup<input type="file" id="impf" accept=".json,application/json" hidden></label></div></div>'+
+  '<p class="hint">Guardados só neste navegador. Use o backup para levar para outro aparelho.</p><div class="grid g2">'+SAVED.map(s=>'<div class="cell" style="padding:6px"><img src="'+s.thumb+'" alt="" style="height:auto"><b style="font-size:12px">'+esc(s.name)+'</b>'+(s.deck?'<span style="font-size:11px;color:var(--suave)">Carrossel, '+s.deck.length+' slides</span>':'')+(s.done?'<span style="align-self:flex-start;font-size:11px;font-weight:700;color:#fff;background:var(--violeta);border-radius:999px;padding:2px 8px">Finalizado</span>':'<span style="font-size:11px;color:var(--suave)">Rascunho</span>')+'<label style="font-size:11px;color:var(--suave)">Postar em<input type="date" data-sdate="'+s.id+'" value="'+(s.date||'')+'" style="width:100%"></label><div style="display:flex;gap:4px"><button class="btn sm" data-act="open" data-id="'+s.id+'">Abrir</button><button class="btn sm" data-act="delSaved" data-id="'+s.id+'" style="color:#B3261E">Apagar</button></div></div>').join('')+'</div>'+(SAVED.length?'':'<p class="hint">Nenhum post salvo ainda.</p>');
+ }else if(curTab==='cal'){
+  const iso=x=>x.toISOString().slice(0,10),today=new Date();today.setHours(12,0,0,0);
+  const by={};SAVED.filter(s=>s.date).forEach(s=>(by[s.date]=by[s.date]||[]).push(s));
+  const days=[];for(let i=0;i<28;i++){const x=new Date(today);x.setDate(x.getDate()+i);days.push(x)}
+  const wd=['dom','seg','ter','qua','qui','sex','sáb'];
+  h='<h3>Calendário de postagens</h3><p class="hint">Escolha a data em Meus posts, no campo "Postar em". Aqui aparecem as próximas 4 semanas.</p>'+days.map(x=>{const k=iso(x),a=by[k]||[];return '<div class="card" style="'+(k===iso(today)?'border-color:var(--violeta)':'')+'"><b style="font-size:13px">'+wd[x.getDay()]+', '+String(x.getDate()).padStart(2,'0')+'/'+String(x.getMonth()+1).padStart(2,'0')+(k===iso(today)?' (hoje)':'')+'</b>'+(a.length?a.map(s=>'<div style="display:flex;gap:8px;align-items:center;margin-top:6px"><img src="'+s.thumb+'" style="width:34px;border-radius:6px" alt=""><span style="font-size:12.5px;flex:1">'+esc(s.name)+(s.deck?' ('+s.deck.length+' slides)':'')+'</span><button class="btn sm" data-act="open" data-id="'+s.id+'">Abrir</button></div>').join(''):'<span style="font-size:12px;color:var(--suave)">Nada marcado</span>')+'</div>'}).join('');
+  const old=SAVED.filter(s=>s.date&&s.date<iso(today));
+  if(old.length)h+='<h3 style="margin-top:14px">Datas passadas</h3>'+old.map(s=>'<div class="card"><b style="font-size:12.5px">'+esc(s.name)+'</b><span style="font-size:12px;color:var(--suave)">'+s.date.split('-').reverse().join('/')+'</span></div>').join('');
  }
  p.innerHTML=h;
  if(curTab==='tpl')p.querySelectorAll('canvas[data-tpl]').forEach(c=>{const P=TPL[+c.dataset.tpl].f(),k=200/P.w;c.height=Math.round(P.h*k);const x=c.getContext('2d');x.scale(k,k);drawPost(x,P)});
  if(curTab==='el')p.querySelectorAll('canvas[data-el]').forEach(c=>thumbLayer(c,ELS[+c.dataset.el][2]()));
+ const imp=$('#impf');if(imp)imp.onchange=async()=>{const f=imp.files[0];imp.value='';if(f)await impAll(f)};
  const rf=$('#rfile');if(rf)rf.onchange=async()=>{const f=rf.files[0];rf.value='';if(f)await refAnalyze(f)};
  const iq=$('#iq');if(iq)iq.oninput=()=>{iconQ=iq.value;iconMax=90;$('#icoRes').innerHTML=iconResults().html};
  const fi=$('#file');if(fi)fi.onchange=async()=>{for(const f of fi.files){try{const d=await fileToData(f);IMGS['i'+Date.now()+Math.floor(Math.random()*999)]=d}catch(e){toast('Não consegui abrir '+f.name)}}fi.value='';save();renderPanel()};
 }
 function setTab(k){curTab=k;renderTabs();renderPanel();$('#panel').scrollTop=0}
+$('#panel').addEventListener('change',e=>{const id=e.target.dataset&&e.target.dataset.sdate;if(id){const s=SAVED.find(x=>x.id===id);if(s){s.date=e.target.value||null;save()}}});
 ['input','change'].forEach(ev=>$('#panel').addEventListener(ev,e=>{if(e.target.dataset&&e.target.dataset.k&&e.target.dataset.s==='bg')onProp(e,ev==='change')}));
 Object.assign(ACT,{
  tab:b=>setTab(b.dataset.k),
  async tpl(b){if(S.layers.length&&!(await ask('Trocar o post atual por este modelo?','Trocar')))return;stash();loadPost(TPL[+b.dataset.i].f());renderPanel()},
+ expAll(){DECK[DI]=S;const data={v:1,app:'cavy-studio',saved:SAVED,imgs:IMGS,used:USED,deck:DECK.length>1?DECK:[S],di:DI};const blob=new Blob([JSON.stringify(data)],{type:'application/json'}),nm='cavy-studio-backup-'+new Date().toISOString().slice(0,10)+'.json';
+  if(DL){DL.save({filename:nm,data:blob}).then(()=>toast('Backup salvo')).catch(err=>toast(err&&err.code==='declined'?'Cancelado':'Não consegui salvar o backup'))}else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nm;document.body.appendChild(a);a.click();a.remove();toast('Backup baixado')}},
  usedTog(b){const p=PAUTAS[+b.dataset.i];markUsed(p.t,!USED.includes(p.t));renderPanel()},
  async refBuild(){const pi=+$('#rpau').value,st=$('#rsty').value,use=$('#rcol')&&$('#rcol').checked;REF.pauta=pi;REF.style=st;if(S.layers.length&&!(await ask('Trocar o post atual?','Trocar')))return;stash();loadPost(buildFrom(PAUTAS[pi],st,use?REF.info:null));toast('Post montado. Ajuste o que quiser.')},
  async pauta(b){const p=PAUTAS[+b.dataset.i];if(S.layers.length&&!(await ask('Trocar o post atual por "'+p.t+'"?','Trocar')))return;stash();const P=TKEY[p.tpl](clone(p.v));(Array.isArray(P)?P:[P]).forEach(x=>{x.name=p.t;x.caption=p.l;x.pk=p.t});loadPost(P);toast('Post criado. Suba o print do app em Imagens.');},
@@ -904,7 +949,7 @@ function boot(){
  else{const p=PAUTAS.find(x=>x.t==='Link de agendamento')||PAUTAS[0];S=TKEY[p.tpl](clone(p.v));S.name=p.t;S.caption=p.l;DECK=[S];DI=0}
  resetHist();syncFmt();renderTabs();renderPanel();renderStrip();fit();draw();renderProps();
  addEventListener('resize',()=>{fit()});
- if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{draw();if(curTab==='tpl'||curTab==='el')renderPanel()});
+ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{document.fonts.load('700 40px "Outfit"','Aa').then(r=>{if(!r||!r.length)toast('As fontes da Cavy não carregaram. Confira a internet antes de salvar.')}).catch(()=>{});draw();if(curTab==='tpl'||curTab==='el')renderPanel()});
  setTimeout(()=>{draw();if(curTab==='tpl')renderPanel()},1500);
 }
 boot();
