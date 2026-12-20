@@ -554,18 +554,22 @@ function tAntes(v){const P=newPost(1080,1350);P.bg={t:'solid',c1:FUNDO};
  P.layers.push(mkText({x:60,y:90,w:960,size:92,weight:800,color:TINTA,align:'center',lh:1.05,text:v.title||'Antes e depois'}),
   ...col(50,'#FFFFFF','Antes','#E3DFF0',TINTA,v.antes,TINTA),...col(560,'grad','Depois','#FFFFFF',VIOD,v.depois,'#FFFFFF'),
   mkBrand('tile',{x:60,y:1200,w:100,h:100}),mkBrand('word',{x:180,y:1210,w:300,h:80,sub:v.app||'price'}));return P}
-function tCapa(v){const H=v.fmt==='feed'?1350:1920,P=newPost(1080,H);P.bg={t:'grad',c1:'#3A1B66',c2:'#E0489E',ang:200};
- const f=v.fmt==='feed'?.86:1,sz=s=>Math.round(s*f);
- const a=mkText({x:60,y:0,w:960,size:sz(130),weight:800,color:'#FFFFFF',align:'center',lh:1.04,text:v.l1}),
-  b=mkText({x:60,y:0,w:960,size:sz(76),weight:600,color:'#FFFFFF',align:'center',lh:1.14,text:v.l2}),
-  c=mkText({x:40,y:0,w:1000,size:sz(150),weight:400,italic:true,font:'Instrument Serif',color:'#FBE3F1',align:'center',lh:1.02,text:v.hi});
+function tCapa(v){const H=v.fmt==='feed'?1350:v.fmt==='square'?1080:1920,P=newPost(1080,H);
+ const c1=v.c1||'#3A1B66',c2=v.c2||'#E0489E',tc=v.tc||'#FFFFFF',hc=v.hc||'#FBE3F1',al=v.align||'center';
+ P.bg={t:'grad',c1,c2,ang:200};
+ const f=H===1920?1:H===1350?.86:.72,sz=s=>Math.round(s*f),X=al==='center'?60:80,W=al==='center'?960:900;
+ const a=mkText({x:X,y:0,w:W,size:sz(130),weight:800,color:tc,align:al,lh:1.04,text:v.l1}),
+  b=mkText({x:X,y:0,w:W,size:sz(76),weight:600,color:tc,align:al,lh:1.14,text:v.l2}),
+  c=mkText({x:al==='center'?40:X,y:0,w:al==='center'?1000:W,size:sz(150),weight:400,italic:true,font:'Instrument Serif',color:hc,align:al,lh:1.02,text:v.hi});
  const L=[a,b,c];L.forEach(layText);
- const gap=[28,18],tot=a.h+gap[0]+b.h+gap[1]+c.h;let y=Math.round(H-250*(H/1920)-tot-60);
+ const gap=[28,18],tot=a.h+gap[0]+b.h+gap[1]+c.h;
+ let y=v.pos==='top'?Math.round(H*.14):v.pos==='mid'?Math.round((H-tot)/2):Math.round(H-250*(H/1920)-tot-60);
  a.y=y;y+=a.h+gap[0];b.y=y;y+=b.h+gap[1];c.y=y;
- P.layers.push(mkShape('rect',{x:0,y:0,w:1080,h:H,fill:'rgba(18,8,40,.42)',radius:0,shadow:false}),
-  mkText({x:60,y:Math.round(110*H/1920),w:700,size:40,weight:600,color:'#FFFFFF',op:.85,text:v.handle||'@seuperfil'}),
-  mkShape('sparkle',{x:890,y:a.y-110,w:100,h:100,fill:'#FBE3F1',shadow:false}),a,b,c,
-  mkBrand('word',{x:60,y:H-Math.round(190*H/1920),w:300,h:80,color:'#FFFFFF',sub:v.app||'price'}));
+ const sx=al==='left'?900:al==='right'?80:890;
+ P.layers.push(mkShape('rect',{x:0,y:0,w:1080,h:H,fill:v.scrim||'rgba(18,8,40,.42)',radius:0,shadow:false}),
+  mkText({x:60,y:Math.round(110*H/1920),w:700,size:40,weight:600,color:tc,op:.85,text:v.handle||'@seuperfil'}),
+  mkShape('sparkle',{x:sx,y:Math.max(40,a.y-110),w:100,h:100,fill:hc,shadow:false}),a,b,c,
+  mkBrand('word',{x:60,y:H-Math.round(190*H/1920),w:300,h:80,color:tc,sub:v.app||'price'}));
  P.name=v.name||'Capa com foto';return P}
 function tCTA(v){const P=newPost(1080,1920);P.bg={t:'grad',c1:ROSA,c2:VIO,ang:160};
  P.layers.push(mkBrand('symw',{x:-60,y:260,w:1200,h:1200,op:.13}),
@@ -607,6 +611,65 @@ const PAUTAS=[
  {app:'Training',t:'Quanto vale a sua hora',q:'Semana 5',tpl:'perg',v:{q:'Quanto vale a sua hora de personal?',accent:'Calcule com renda, custos e ocupação.',app:'training',url:'training.cavyapp.com.br',cta:'Teste no Cavy Training'},l:'Descubra o menor valor por aula que paga os seus custos e a renda que você quer.\n\nEstá em Config, aba Cobrança, no Cavy Training.\n\nLink na bio.\n\n#personaltrainer #precificacao #fitness'},
  {app:'Price',t:'Datas para vender mais',q:'Antes de cada data',tpl:'dica',v:{title:'Datas para planejar o seu preço',items:['Dia das Mães: 2º domingo de maio','Dia dos Namorados: 12 de junho','Dia do Cliente: 15 de setembro']},l:'Planeje preço, estoque e agenda antes das datas que mais vendem.\n\nO Cavy Price calcula o preço com lucro e controla o estoque.\n\nTeste 7 dias grátis. Link na bio.\n\n#datascomemorativas #vendas #pequenosnegocios'},
 ];
+/* ===== Referência e pauta ===== */
+const REF={thumb:null,info:null,pauta:0,style:'capa'};
+const STYLES=[['capa','Texto grande sobre cor ou foto'],['perg','Pergunta e resposta'],['dica','Dica em 3 passos'],['app','Tela do app']];
+function lum(h){const n=parseInt(h.slice(1),16),r=n>>16,g=(n>>8)&255,b=n&255;return(.2126*r+.7152*g+.0722*b)/255}
+function hex(r,g,b){return'#'+[r,g,b].map(x=>Math.max(0,Math.min(255,Math.round(x))).toString(16).padStart(2,'0')).join('')}
+function mixHex(h,t,k){const n=parseInt(h.slice(1),16),m=parseInt(t.slice(1),16);return hex((n>>16)*(1-k)+(m>>16)*k,((n>>8)&255)*(1-k)+((m>>8)&255)*k,(n&255)*(1-k)+(m&255)*k)}
+async function refAnalyze(f){
+ try{
+  const url=await fileToData(f),im=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=url});
+  const w=64,h=Math.max(16,Math.round(64*im.height/im.width)),c=document.createElement('canvas');c.width=w;c.height=h;
+  const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,w,h);const px=x.getImageData(0,0,w,h).data;
+  const bins={};for(let i=0;i<px.length;i+=4){const k=(px[i]>>4)+','+(px[i+1]>>4)+','+(px[i+2]>>4),b=bins[k]||(bins[k]={n:0,r:0,g:0,b:0});b.n++;b.r+=px[i];b.g+=px[i+1];b.b+=px[i+2]}
+  const arr=Object.values(bins).sort((a,b)=>b.n-a.n).map(b=>[b.r/b.n,b.g/b.n,b.b/b.n]);const pal=[];
+  for(const col of arr){if(pal.every(p=>Math.hypot(p[0]-col[0],p[1]-col[1],p[2]-col[2])>70))pal.push(col);if(pal.length>=5)break}
+  const hexes=pal.map(p=>hex(...p)),sat=p=>{const m=Math.max(...p),n=Math.min(...p);return m?(m-n)/m:0};
+  const dark=[...pal].sort((a,b)=>lum(hex(...a))-lum(hex(...b)))[0],vivid=[...pal].sort((a,b)=>sat(b)-sat(a))[0];
+  const g=new Float32Array(w*h);for(let i=0;i<w*h;i++)g[i]=(px[i*4]*.3+px[i*4+1]*.59+px[i*4+2]*.11);
+  const row=new Float32Array(h),colx=new Float32Array(w);
+  for(let yy=0;yy<h;yy++)for(let xx=1;xx<w;xx++){const e=Math.abs(g[yy*w+xx]-g[yy*w+xx-1]);row[yy]+=e;colx[xx]+=e}
+  const mean=row.reduce((a,b)=>a+b,0)/h,hi=[];row.forEach((v,i)=>{if(v>mean*1.5)hi.push(i)});
+  let cy=.8;if(hi.length){cy=hi.reduce((a,b)=>a+b,0)/hi.length/h}
+  let sx=0,sw=0;for(let yy of hi)for(let xx=1;xx<w;xx++){const e=Math.abs(g[yy*w+xx]-g[yy*w+xx-1]);sx+=e*xx;sw+=e}
+  const cx=sw?sx/sw/w:.5,ratio=im.width/im.height;
+  const info={fmt:ratio<.62?'story':ratio<.9?'feed':'square',pos:cy<.33?'top':cy<.66?'mid':'bot',align:cx<.42?'left':cx>.58?'right':'center',photo:arr.length>140,pal:hexes,
+   c1:hex(...dark),c2:hex(...vivid)};
+  const bgL=(lum(info.c1)+lum(info.c2))/2;info.dark=bgL<.55;
+  REF.thumb=url;REF.info=info;REF.style='capa';renderPanel();
+ }catch(e){toast('Não consegui ler essa imagem')}
+}
+function refPanel(){
+ const I=REF.info;
+ let h='<h3>Referência</h3><p class="hint">Suba um post que você gostou. O estúdio copia só o formato, a posição do texto e as cores, e monta o post com uma pauta da Cavy. Nada da imagem original é usado na arte.</p><label class="btn pri" style="display:block;text-align:center;margin-bottom:12px">Subir referência<input type="file" id="rfile" accept="image/*" hidden></label>';
+ if(I){
+  h+='<div class="card" style="display:flex;gap:10px"><img src="'+REF.thumb+'" alt="" style="width:84px;border-radius:10px;object-fit:cover;max-height:150px"><div style="font-size:12.5px;line-height:1.5"><b>Lido da referência</b><br>Formato: '+({story:'Story 9:16',feed:'Feed 4:5',square:'Quadrado 1:1'})[I.fmt]+'<br>Texto: '+({top:'no topo',mid:'no meio',bot:'embaixo'})[I.pos]+', '+({left:'à esquerda',center:'centralizado',right:'à direita'})[I.align]+'<br>'+(I.photo?'Parece ter foto de fundo':'Cores lisas')+'<div style="display:flex;gap:4px;margin-top:6px">'+I.pal.map(c=>'<span style="width:20px;height:20px;border-radius:50%;background:'+c+';border:1px solid #0002"></span>').join('')+'</div></div></div>';
+ }
+ h+='<h3 style="margin-top:14px">Pauta</h3><select id="rpau" style="width:100%">'+PAUTAS.map((p,i)=>'<option value="'+i+'"'+(i===REF.pauta?' selected':'')+'>'+esc(p.app+': '+p.t)+'</option>').join('')+'</select>';
+ h+='<h3 style="margin-top:14px">Estilo</h3><select id="rsty" style="width:100%">'+STYLES.map(([k,n])=>'<option value="'+k+'"'+(k===REF.style?' selected':'')+'>'+n+'</option>').join('')+'</select>';
+ h+='<label style="display:flex;gap:6px;align-items:center;margin:10px 0;font-size:13px"><input type="checkbox" id="rcol"'+(I?' checked':' disabled')+'> Usar as cores e a posição da referência</label>';
+ h+='<button class="btn pri" data-act="refBuild" style="width:100%">Montar post</button><p class="hint">Sem referência, escolha só a pauta e o estilo e o estúdio monta o post.</p>';
+ return h;
+}
+function normPauta(p){
+ const v=p.v||{},lines=(p.l||'').split('\n').map(s=>s.trim()).filter(Boolean);
+ const title=(v.l1||v.q||v.title||p.t).replace(/\n/g,' '),sup=(v.l2||v.bottom||v.accent||lines[0]||'').replace(/\n/g,' '),hi=v.hi||(v.accent&&v.l1?v.accent:'com o Cavy');
+ let items=v.items&&v.items.length?v.items:lines.filter(s=>s.length<70&&s!==title).slice(1,4);while(items.length<3)items.push(['Cadastre o que você usa','Veja quanto sobra','Venda com segurança'][items.length]);
+ return{title,sup,hi,items:items.slice(0,3),app:p.app==='Training'?'training':'price'};
+}
+function buildFrom(p,style,info){
+ const n=normPauta(p);let P;
+ if(style==='perg')P=tPergunta({q:n.title+(/[?!.]$/.test(n.title)?'':'?'),accent:n.sup||n.hi,app:n.app});
+ else if(style==='dica')P=tDica({title:n.title,items:n.items,app:n.app});
+ else if(style==='app')P=tApp({title:n.title,bottom:n.sup,app:n.app});
+ else{
+  const v={fmt:'story',l1:n.title,l2:n.sup,hi:n.hi,app:n.app,name:p.t};
+  if(info){const dk=info.dark;Object.assign(v,{fmt:info.fmt,pos:info.pos,align:info.align==='right'?'left':info.align,c1:info.c1,c2:info.c2,tc:dk?'#FFFFFF':TINTA,hc:dk?mixHex(info.c2,'#FFFFFF',.7):VIOD,scrim:dk?'rgba(0,0,0,.0)':'rgba(255,255,255,0)'})}
+  P=tCapa(v)}
+ P.name=p.t;P.caption=p.l;return P;
+}
+
 const TKEY={capa:tCapa,app:tApp,perg:tPergunta,dica:tDica,antes:tAntes,cta:tCTA};
 function loadPost(P,keepSid){S=P;fixUid(P);sel=null;msel=[];resetHist();syncFmt();fit();draw();renderProps();saveSoon()}
 function stash(){if(!S.layers.length)return;const i=SAVED.findIndex(s=>s.id===S.sid);if(i>=0)return;SAVED.unshift({id:'p'+Date.now(),name:(S.name||'Post')+' (anterior)',post:clone(S),thumb:mkThumb(S)});SAVED.length=Math.min(SAVED.length,14)}
@@ -661,13 +724,15 @@ function fileToData(f){return new Promise((res,rej)=>{const r=new FileReader();r
 const loadImg=src=>new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=src});
 
 /* ===== Painel esquerdo ===== */
-const TABS=[['tpl','Modelos'],['pau','Pautas'],['txt','Texto'],['el','Elementos'],['ico','Ícones'],['fnt','Fontes'],['img','Imagens'],['bg','Fundo'],['sav','Meus posts']];
+const TABS=[['tpl','Modelos'],['ref','Referência'],['pau','Pautas'],['txt','Texto'],['el','Elementos'],['ico','Ícones'],['fnt','Fontes'],['img','Imagens'],['bg','Fundo'],['sav','Meus posts']];
 const BGS=[['Lilás suave','#E6D8F8','#F8EDF6',160],['Rosa e violeta',ROSA,VIO,150],['Violeta',VIO,VIOD,160],['Tinta',TINTA,'#3A2F63',160],['Rosa suave','#FBE3F1','#F6F3FC',170],['Branco','#FFFFFF','#F6F3FC',180],['Pôr do sol',ROSA,'#FFB36B',150],['Menta','#CFF5E3','#F6F3FC',170]];
 function renderTabs(){$('#tabs').innerHTML=TABS.map(([k,n])=>'<button class="tab" role="tab" aria-selected="'+(k===curTab)+'" data-act="tab" data-k="'+k+'">'+n+'</button>').join('')}
 function renderPanel(){
  const p=$('#panel');let h='';
  if(curTab==='tpl'){
   h='<h3>Modelos</h3><div class="grid g2">'+TPL.map((t,i)=>'<button class="cell" data-act="tpl" data-i="'+i+'" style="align-items:stretch"><canvas data-tpl="'+i+'" width="200" height="300"></canvas><b>'+esc(t.n)+'</b><span style="font-weight:500;color:var(--suave)">'+esc(t.d)+'</span></button>').join('')+'</div><p class="hint">Escolher um modelo guarda o post atual em Meus posts.</p>';
+ }else if(curTab==='ref'){
+  h=refPanel();
  }else if(curTab==='pau'){
   h='<h3>Pautas</h3><p class="hint">Ideias ligadas às dores dos apps. Toque em Criar post para abrir o modelo com o texto e a legenda prontos. As datas são sugestões: confira antes de publicar.</p>'+PAUTAS.map((p,i)=>'<div class="card"><span class="tag'+(p.app==='Training'?' t':'')+'">'+p.app+'</span><span class="tag t">'+esc(p.q)+'</span><b style="margin-top:6px">'+esc(p.t)+'</b><p>'+esc(p.l.split('\n')[0])+'</p><button class="btn sm pri" data-act="pauta" data-i="'+i+'">Criar post</button></div>').join('');
  }else if(curTab==='txt'){
@@ -692,6 +757,7 @@ function renderPanel(){
  p.innerHTML=h;
  if(curTab==='tpl')p.querySelectorAll('canvas[data-tpl]').forEach(c=>{const P=TPL[+c.dataset.tpl].f(),k=200/P.w;c.height=Math.round(P.h*k);const x=c.getContext('2d');x.scale(k,k);drawPost(x,P)});
  if(curTab==='el')p.querySelectorAll('canvas[data-el]').forEach(c=>thumbLayer(c,ELS[+c.dataset.el][2]()));
+ const rf=$('#rfile');if(rf)rf.onchange=async()=>{const f=rf.files[0];rf.value='';if(f)await refAnalyze(f)};
  const iq=$('#iq');if(iq)iq.oninput=()=>{iconQ=iq.value;iconMax=90;$('#icoRes').innerHTML=iconResults().html};
  const fi=$('#file');if(fi)fi.onchange=async()=>{for(const f of fi.files){try{const d=await fileToData(f);IMGS['i'+Date.now()+Math.floor(Math.random()*999)]=d}catch(e){toast('Não consegui abrir '+f.name)}}fi.value='';save();renderPanel()};
 }
@@ -700,6 +766,7 @@ function setTab(k){curTab=k;renderTabs();renderPanel();$('#panel').scrollTop=0}
 Object.assign(ACT,{
  tab:b=>setTab(b.dataset.k),
  async tpl(b){if(S.layers.length&&!(await ask('Trocar o post atual por este modelo?','Trocar')))return;stash();loadPost(TPL[+b.dataset.i].f());renderPanel()},
+ async refBuild(){const pi=+$('#rpau').value,st=$('#rsty').value,use=$('#rcol')&&$('#rcol').checked;REF.pauta=pi;REF.style=st;if(S.layers.length&&!(await ask('Trocar o post atual?','Trocar')))return;stash();loadPost(buildFrom(PAUTAS[pi],st,use?REF.info:null));toast('Post montado. Ajuste o que quiser.')},
  async pauta(b){const p=PAUTAS[+b.dataset.i];if(S.layers.length&&!(await ask('Trocar o post atual por "'+p.t+'"?','Trocar')))return;stash();const P=TKEY[p.tpl](clone(p.v));P.name=p.t;P.caption=p.l;loadPost(P);toast('Post criado. Suba o print do app em Imagens.');},
  addText(){addLayer(mkText({text:'Seu texto aqui',w:900}))},
  addPreset(b){const o=Object.assign({text:'Seu texto aqui',w:900},TXT[+b.dataset.i][1]);addLayer(mkText(o))},
