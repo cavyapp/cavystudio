@@ -45,6 +45,8 @@ button{cursor:pointer}
 #sel{position:absolute;left:0;top:0;border:2px solid var(--violeta);pointer-events:none;display:none;transform-origin:center}
 .hd{position:absolute;width:20px;height:20px;border-radius:50%;background:#fff;border:2px solid var(--violeta);pointer-events:auto;touch-action:none}
 .hd.rs{right:-11px;bottom:-11px;cursor:nwse-resize}
+.hd.ew{top:calc(50% - 14px);width:16px;height:28px;border-radius:8px;cursor:ew-resize}
+.hd.ew.e{right:-10px}.hd.ew.w{left:-10px}
 .hd.ro{left:calc(50% - 10px);top:-34px;cursor:grab}
 .gv,.gh{position:absolute;background:var(--rosa);pointer-events:none;display:none}
 .gv{width:1px;top:0;bottom:0}.gh{height:1px;left:0;right:0}
@@ -104,7 +106,7 @@ input[type=color]{width:34px;height:30px;padding:0;border:1px solid var(--linha)
 </header>
 <main class="app">
  <aside class="tools"><nav class="tabs" id="tabs" role="tablist"></nav><div id="panel"></div></aside>
- <section class="stagewrap" id="wrap"><div id="stage"><canvas id="cv"></canvas><div id="sel"><div class="hd ro" data-h="ro"></div><div class="hd rs" data-h="rs"></div></div><div class="gv" id="gv"></div><div class="gh" id="gh"></div></div></section>
+ <section class="stagewrap" id="wrap"><div id="stage"><canvas id="cv"></canvas><div id="sel"><div class="hd ro" data-h="ro"></div><div class="hd rs" data-h="rs"></div><div class="hd ew e" data-h="ewr"></div><div class="hd ew w" data-h="ewl"></div></div><div class="gv" id="gv"></div><div class="gh" id="gh"></div></div></section>
  <aside class="props" id="props"></aside>
 </main>
 <div id="modal"><div class="box" id="mbox"></div></div>
@@ -311,6 +313,12 @@ stage.addEventListener('pointermove',e=>{
   else if(lockRatio(l)||e.shiftKey){l.w=nw;l.h=nw/drag.ratio}
   else{l.w=nw;l.h=Math.max(30,2*Math.abs(vy))}
   l.x=cx-l.w/2;l.y=cy-l.h/2;
+ }else if(drag.mode==='ewr'||drag.mode==='ewl'){
+  const cx=l.x+l.w/2,cy=l.y+l.h/2,r=(l.rot||0)*Math.PI/180,dx=p.x-cx,dy=p.y-cy;
+  let vx=dx*Math.cos(r)+dy*Math.sin(r);const s=drag.mode==='ewr'?1:-1;
+  const nw=Math.max(60,s*vx+l.w/2),d=(nw-l.w)/2*s;
+  const ncx=cx+d*Math.cos(r),ncy=cy+d*Math.sin(r);
+  l.w=nw;l.x=ncx-nw/2;l.y=ncy-l.h/2;
  }else if(drag.mode==='ro'){
   const cx=l.x+l.w/2,cy=l.y+l.h/2;let ang=Math.atan2(p.y-cy,p.x-cx)*180/Math.PI+90;if(ang>180)ang-=360;
   const sn=Math.round(ang/15)*15;if(Math.abs(ang-sn)<4)ang=sn;l.rot=Math.round(ang*10)/10;
@@ -508,7 +516,7 @@ function tDica(v){const P=newPost(1080,1350);P.bg={t:'solid',c1:FUNDO};
 function tAntes(v){const P=newPost(1080,1350);P.bg={t:'solid',c1:FUNDO};
  const col=(x,fill,lab,labBg,labCol,txt,txtCol)=>[mkShape('rect',{x,y:300,w:470,h:830,fill,radius:48,shadow:true}),
   mkText({x:x+40,y:340,w:300,size:46,weight:800,color:labCol,bg:labBg,pad:20,radius:40,fit:true,text:lab}),
-  mkText({x:x+40,y:470,w:390,size:50,weight:600,color:txtCol,lh:1.3,text:txt})];
+  mkText({x:x+30,y:470,w:420,size:48,weight:600,color:txtCol,lh:1.3,text:txt})];
  P.layers.push(mkText({x:60,y:90,w:960,size:92,weight:800,color:TINTA,align:'center',lh:1.05,text:v.title||'Antes e depois'}),
   ...col(50,'#FFFFFF','Antes','#E3DFF0',TINTA,v.antes,TINTA),...col(560,'grad','Depois','#FFFFFF',VIOD,v.depois,'#FFFFFF'),
   mkBrand('tile',{x:60,y:1200,w:100,h:100}),mkBrand('word',{x:180,y:1210,w:300,h:80,sub:v.app||'price'}));return P}
