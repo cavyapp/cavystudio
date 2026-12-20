@@ -383,6 +383,10 @@ document.addEventListener('keydown',e=>{
  const m=e.metaKey||e.ctrlKey;
  if(m&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo();return}
  if(m&&e.key.toLowerCase()==='y'){e.preventDefault();redo();return}
+ const kk=e.key.toLowerCase();
+ if(m&&kk==='c'&&selIds().length){e.preventDefault();doCopy();return}
+ if(m&&kk==='x'&&selIds().length){e.preventDefault();doCopy();del();toast('Recortado');return}
+ if(m&&kk==='v'&&CLIP.length){e.preventDefault();doPaste();return}
  if(m&&e.key.toLowerCase()==='a'){e.preventDefault();setMulti(S.layers.filter(l=>!l.hidden&&!l.locked).map(l=>l.id));return}
  if(e.key==='Escape'){setSel(null);return}
  if(m&&e.key.toLowerCase()==='l'&&selIds().length){e.preventDefault();ACT.lockSel();return}
@@ -391,7 +395,14 @@ document.addEventListener('keydown',e=>{
  else if(m&&e.key.toLowerCase()==='d'){e.preventDefault();dup()}
  else if(e.key.startsWith('Arrow')){e.preventDefault();const s=e.shiftKey?10:2;for(const l of S.layers.filter(l=>selIds().includes(l.id))){if(e.key==='ArrowLeft')l.x-=s;if(e.key==='ArrowRight')l.x+=s;if(e.key==='ArrowUp')l.y-=s;if(e.key==='ArrowDown')l.y+=s}draw();placeSel();clearTimeout(nudgeT);nudgeT=setTimeout(commit,400)}
 });
-let nudgeT=0;
+let nudgeT=0,CLIP=[],pasteN=0;
+function doCopy(){const ids=selIds();CLIP=S.layers.filter(l=>ids.includes(l.id)).map(clone);pasteN=0;toast(CLIP.length>1?CLIP.length+' elementos copiados':'Copiado')}
+function doPaste(){pasteN++;const ns=[];for(const o of CLIP){const l=clone(o);l.id=lid();l.x+=40*pasteN;l.y+=40*pasteN;l.locked=false;S.layers.push(l);ns.push(l.id)}commit();ns.length>1?setMulti(ns):setSel(ns[0]);draw()}
+document.addEventListener('paste',async e=>{
+ if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||!S)return;
+ const it=[...(e.clipboardData&&e.clipboardData.items||[])].find(i=>i.type.indexOf('image/')===0);
+ if(it){e.preventDefault();try{const d=await fileToData(it.getAsFile()),id='i'+Date.now();IMGS[id]=d;addLayer(mkImage(id,{w:700,h:700}));save()}catch(x){toast('Não consegui colar a imagem')}}
+});
 const LBL={rect:'Retângulo',pill:'Pílula',circle:'Círculo',ring:'Anel',sparkle:'Brilho',star:'Estrela',burst:'Selo',heart:'Coração',blob:'Mancha',squiggle:'Rabisco',line:'Linha'};
 const BLBL={sym:'Símbolo Cavy',symw:'Símbolo branco',tile:'Ícone do app',wa:'WhatsApp',word:'Logotipo cavy'};
 function lname(l){return l.type==='text'?(l.text.replace(/\s+/g,' ').slice(0,26)||'Texto'):l.type==='shape'?LBL[l.kind]:l.type==='icon'?'Ícone '+l.name:l.type==='brand'?BLBL[l.kind]:l.type==='phone'?'Celular':'Imagem'}
