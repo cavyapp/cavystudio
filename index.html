@@ -385,6 +385,7 @@ document.addEventListener('keydown',e=>{
  if(m&&e.key.toLowerCase()==='y'){e.preventDefault();redo();return}
  if(m&&e.key.toLowerCase()==='a'){e.preventDefault();setMulti(S.layers.filter(l=>!l.hidden&&!l.locked).map(l=>l.id));return}
  if(e.key==='Escape'){setSel(null);return}
+ if(m&&e.key.toLowerCase()==='l'&&selIds().length){e.preventDefault();ACT.lockSel();return}
  if(!selIds().length)return;
  if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();del()}
  else if(m&&e.key.toLowerCase()==='d'){e.preventDefault();dup()}
@@ -468,7 +469,7 @@ function layersList(){
  if(!S.layers.length)return '';
  let h='<h3 style="margin-top:18px">Camadas</h3>';
  for(let i=S.layers.length-1;i>=0;i--){const l=S.layers[i];
-  h+='<div class="layer'+(l.id===sel||msel.includes(l.id)?' on':'')+'"><button class="nm" data-act="pick" data-id="'+l.id+'">'+esc(lname(l))+(l.locked?' (travado)':'')+(l.hidden?' (oculto)':'')+'</button><button class="mini" data-act="up" data-id="'+l.id+'" aria-label="Subir">↑</button><button class="mini" data-act="down" data-id="'+l.id+'" aria-label="Descer">↓</button><button class="mini" data-act="eye" data-id="'+l.id+'" aria-label="Mostrar ou ocultar">'+(l.hidden?'○':'●')+'</button></div>';
+  h+='<div class="layer'+(l.id===sel||msel.includes(l.id)?' on':'')+'"><button class="nm" data-act="pick" data-id="'+l.id+'">'+esc(lname(l))+(l.locked?' (travado)':'')+(l.hidden?' (oculto)':'')+'</button><button class="mini" data-act="up" data-id="'+l.id+'" aria-label="Subir">↑</button><button class="mini" data-act="down" data-id="'+l.id+'" aria-label="Descer">↓</button><button class="mini" data-act="lockL" data-id="'+l.id+'" aria-label="Travar ou destravar" style="'+(l.locked?'color:var(--violeta);':'opacity:.55;')+'">'+(l.locked?'<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>':'<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/></svg>')+'</button><button class="mini" data-act="eye" data-id="'+l.id+'" aria-label="Mostrar ou ocultar">'+(l.hidden?'○':'●')+'</button></div>';
  }
  return h;
 }
@@ -499,9 +500,11 @@ document.addEventListener('click',e=>{
 });
 function multiProps(){
  const B=(a,t)=>'<button class="btn sm" data-act="mal" data-v="'+a+'">'+t+'</button>';
- return '<h3>'+msel.length+' elementos</h3><p class="hint">Arraste para mover todos juntos. Shift e clique adiciona ou tira um elemento. Setas movem.</p><div class="sec"><h3>Alinhar entre si</h3><div class="row" style="flex-wrap:wrap;gap:6px">'+B('l','Esquerda')+B('cx','Centro')+B('r','Direita')+B('t','Topo')+B('cy','Meio')+B('b','Base')+'</div></div><div class="sec"><h3>Na arte</h3><div class="row" style="flex-wrap:wrap;gap:6px">'+B('ax','Centralizar na largura')+B('ay','Centralizar na altura')+'</div></div><div class="row" style="gap:6px"><button class="btn sm" data-act="dup">Duplicar</button><button class="btn sm" data-act="del">Excluir</button><button class="btn sm" data-act="unsel">Limpar seleção</button></div>';
+ return '<h3>'+msel.length+' elementos</h3><p class="hint">Arraste para mover todos juntos. Shift e clique adiciona ou tira um elemento. Setas movem.</p><div class="sec"><h3>Alinhar entre si</h3><div class="row" style="flex-wrap:wrap;gap:6px">'+B('l','Esquerda')+B('cx','Centro')+B('r','Direita')+B('t','Topo')+B('cy','Meio')+B('b','Base')+'</div></div><div class="sec"><h3>Na arte</h3><div class="row" style="flex-wrap:wrap;gap:6px">'+B('ax','Centralizar na largura')+B('ay','Centralizar na altura')+'</div></div><div class="row" style="gap:6px"><button class="btn sm" data-act="dup">Duplicar</button><button class="btn sm" data-act="lockSel">Travar</button><button class="btn sm" data-act="del">Excluir</button><button class="btn sm" data-act="unsel">Limpar seleção</button></div>';
 }
 const ACT={
+ lockL(b){const l=S.layers.find(x=>x.id===b.dataset.id);if(!l)return;l.locked=!l.locked;if(l.locked){if(sel===l.id)sel=null;msel=msel.filter(i=>i!==l.id)}commit();draw();placeSel();renderProps()},
+ lockSel(){const ids=selIds();for(const l of S.layers)if(ids.includes(l.id))l.locked=true;sel=null;msel=[];commit();draw();placeSel();renderProps();toast('Travado. Para soltar, toque no cadeado em Camadas.')},
  unsel(){setSel(null)},
  mal(b){const L=S.layers.filter(l=>selIds().includes(l.id));if(L.length<2)return;const v=b.dataset.v;
   const x0=Math.min(...L.map(l=>l.x)),x1=Math.max(...L.map(l=>l.x+l.w)),y0=Math.min(...L.map(l=>l.y)),y1=Math.max(...L.map(l=>l.y+l.h));
@@ -511,7 +514,7 @@ const ACT={
  dup,del,front:()=>mv(sel,'front'),back:()=>mv(sel,'back'),
  ctrX(){const l=selLayer();l.x=Math.round((S.w-l.w)/2);commit();draw();renderProps()},
  ctrY(){const l=selLayer();l.y=Math.round((S.h-l.h)/2);commit();draw();renderProps()},
- lock(){const l=selLayer();l.locked=!l.locked;commit();renderProps()},
+ lock(){const l=selLayer();l.locked=!l.locked;if(l.locked)sel=null;commit();placeSel();renderProps()},
  pick(b){setSel(b.dataset.id)},up(b){mv(b.dataset.id,1)},down(b){mv(b.dataset.id,-1)},
  eye(b){const l=S.layers.find(x=>x.id===b.dataset.id);l.hidden=!l.hidden;commit();draw();renderProps()},
  phoneShot(b){const l=selLayer();if(l&&l.type==='phone'){l.shot=b.dataset.id||null;commit();draw();renderProps()}},
@@ -657,7 +660,7 @@ function renderPanel(){
   if(S.bg.t==='solid')h+=R('Cor','<input type="color" data-k="c1" data-s="bg" value="'+hex6(S.bg.c1)+'">');
   if(S.bg.t==='img')h+=R('Escurecer',rng('dim',S.bg.dim||0,0,.8,.05,'bg'));
  }else if(curTab==='sav'){
-  h='<h3>Meus posts</h3><button class="btn pri" data-act="saveCur" style="width:100%;margin-bottom:12px">Salvar o post atual</button><p class="hint">Guardados só neste navegador.</p><div class="grid g2">'+SAVED.map(s=>'<div class="cell" style="padding:6px"><img src="'+s.thumb+'" alt="" style="height:auto"><b style="font-size:12px">'+esc(s.name)+'</b><div style="display:flex;gap:4px"><button class="btn sm" data-act="open" data-id="'+s.id+'">Abrir</button><button class="btn sm" data-act="delSaved" data-id="'+s.id+'" style="color:#B3261E">Apagar</button></div></div>').join('')+'</div>'+(SAVED.length?'':'<p class="hint">Nenhum post salvo ainda.</p>');
+  h='<h3>Meus posts</h3><button class="btn pri" data-act="saveCur" style="width:100%;margin-bottom:12px">Salvar o post atual</button><p class="hint">Guardados só neste navegador.</p><div class="grid g2">'+SAVED.map(s=>'<div class="cell" style="padding:6px"><img src="'+s.thumb+'" alt="" style="height:auto"><b style="font-size:12px">'+esc(s.name)+'</b>'+(s.done?'<span style="align-self:flex-start;font-size:11px;font-weight:700;color:#fff;background:var(--violeta);border-radius:999px;padding:2px 8px">Finalizado</span>':'<span style="font-size:11px;color:var(--suave)">Rascunho</span>')+'<div style="display:flex;gap:4px"><button class="btn sm" data-act="open" data-id="'+s.id+'">Abrir</button><button class="btn sm" data-act="delSaved" data-id="'+s.id+'" style="color:#B3261E">Apagar</button></div></div>').join('')+'</div>'+(SAVED.length?'':'<p class="hint">Nenhum post salvo ainda.</p>');
  }
  p.innerHTML=h;
  if(curTab==='tpl')p.querySelectorAll('canvas[data-tpl]').forEach(c=>{const P=TPL[+c.dataset.tpl].f(),k=200/P.w;c.height=Math.round(P.h*k);const x=c.getContext('2d');x.scale(k,k);drawPost(x,P)});
@@ -682,7 +685,7 @@ Object.assign(ACT,{
  imgDel(b){delete IMGS[b.dataset.id];for(const l of S.layers){if(l.src===b.dataset.id)l.hidden=true;if(l.shot===b.dataset.id)l.shot=null}if(S.bg.src===b.dataset.id)S.bg={t:'solid',c1:'#FFFFFF'};save();draw();renderPanel();renderProps()},
  bgSet(b){const x=BGS[+b.dataset.i];S.bg={t:'grad',c1:x[1],c2:x[2],ang:x[3]};commit();draw();renderPanel()},
  bgSolid(b){S.bg={t:'solid',c1:b.dataset.c};commit();draw();renderPanel()},
- saveCur(){if(!S.sid)S.sid='p'+Date.now();const e={id:S.sid,name:S.name||'Post',post:clone(S),thumb:mkThumb(S)},i=SAVED.findIndex(s=>s.id===S.sid);if(i>=0)SAVED[i]=e;else SAVED.unshift(e);save();renderPanel();toast('Post salvo')},
+ saveCur(done){if(!S.sid)S.sid='p'+Date.now();const i=SAVED.findIndex(s=>s.id===S.sid),e={id:S.sid,name:S.name||'Post',post:clone(S),thumb:mkThumb(S),done:done===true||(i>=0&&SAVED[i].done&&done!==false)};if(i>=0)SAVED[i]=e;else SAVED.unshift(e);save();renderPanel();if(done!==true)toast('Post salvo')},
  open(b){const s=SAVED.find(x=>x.id===b.dataset.id);if(!s)return;const P=clone(s.post);P.sid=s.id;loadPost(P)},
  delSaved(b){SAVED=SAVED.filter(s=>s.id!==b.dataset.id);save();renderPanel()},
 });
@@ -701,9 +704,10 @@ async function readyAll(){
  }catch(e){draw()}
 }
 $('#ver').onclick=async()=>{
- sel=null;placeSel();renderProps();await readyAll();
+ sel=null;msel=[];placeSel();renderProps();await readyAll();
  cv.toBlob(blob=>{
   if(!blob){toast('Não consegui gerar a imagem');return}
+  ACT.saveCur(true);toast('Post finalizado e salvo em Meus posts');
   const url=URL.createObjectURL(blob),nm=(S.name||'post').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9 _-]/g,'').trim().replace(/\s+/g,'-')||'post';
   modal('<h3>Post pronto</h3><img src="'+url+'" alt="Post pronto"><div class="row" style="justify-content:center"><button class="btn pri" id="dl">Salvar PNG</button><button class="btn" id="cc">Copiar legenda</button><button class="btn" id="cl">Fechar</button></div><p class="hint" style="text-align:center">No iPhone, também dá para segurar a imagem e tocar em Salvar na Fototeca. Tamanho '+S.w+' x '+S.h+'.</p>');
   $('#cl').onclick=()=>{closeModal();URL.revokeObjectURL(url)};$('#cc').onclick=()=>copyText(S.caption||'');
