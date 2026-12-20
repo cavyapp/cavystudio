@@ -149,7 +149,7 @@ function getImg(src){
 function iconSvg(name,color,sw){
  try{const d=lucide.icons[name]; if(!d)return null;
   const kids=d[2].map(([t,a])=>'<'+t+' '+Object.entries(a).map(([k,v])=>k+'="'+v+'"').join(' ')+'/>').join('');
-  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="256" height="256" fill="none" stroke="'+color+'" stroke-width="'+sw+'" stroke-linecap="round" stroke-linejoin="round">'+kids+'</svg>';
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1024" height="1024" fill="none" stroke="'+color+'" stroke-width="'+sw+'" stroke-linecap="round" stroke-linejoin="round">'+kids+'</svg>';
  }catch(e){return null}
 }
 const svgUrl=s=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s);
@@ -261,7 +261,7 @@ let rafId=0;
 function requestDraw(){if(rafId)return;rafId=requestAnimationFrame(()=>{rafId=0;draw()})}
 function draw(){
  if(!S)return; if(cv.width!==S.w||cv.height!==S.h){cv.width=S.w;cv.height=S.h}
- const c=cv.getContext('2d');c.clearRect(0,0,S.w,S.h);drawPost(c,S);placeSel();
+ const c=cv.getContext('2d');c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.clearRect(0,0,S.w,S.h);drawPost(c,S);placeSel();
 }
 
 /* ===== Tela, seleção e gestos ===== */
@@ -661,8 +661,17 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
 /* ===== Ver pronto e salvar ===== */
 let DL=null;
 try{if(window.claude&&claude.use)claude.use('downloads').then(d=>{DL=d}).catch(()=>{})}catch(e){}
-$('#ver').onclick=()=>{
- sel=null;placeSel();renderProps();draw();
+async function readyAll(){
+ try{
+  const fams=new Set(['Outfit','Inter Tight']);S.layers.forEach(l=>{if(l.type==='text'&&l.font)fams.add(l.font)});
+  if(document.fonts&&document.fonts.load)await Promise.all([...fams].map(f=>document.fonts.load('700 40px "'+f+'"','Aa').catch(()=>{})));
+  draw();
+  for(let i=0;i<20&&Object.values(imgCache).some(e=>!e.ok&&!e.err);i++){await new Promise(r=>setTimeout(r,100))}
+  draw();
+ }catch(e){draw()}
+}
+$('#ver').onclick=async()=>{
+ sel=null;placeSel();renderProps();await readyAll();
  cv.toBlob(blob=>{
   if(!blob){toast('Não consegui gerar a imagem');return}
   const url=URL.createObjectURL(blob),nm=(S.name||'post').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9 _-]/g,'').trim().replace(/\s+/g,'-')||'post';
