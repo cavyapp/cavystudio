@@ -219,6 +219,16 @@ function drawSym(c,x,y,w,h,mode,color){
  c.strokeStyle=st;c.lineWidth=32;c.lineCap='round';c.stroke(SYM);
  c.fillStyle=f1;c.beginPath();c.arc(148,70,16,0,7);c.fill();c.fillStyle=f2;c.beginPath();c.arc(148,130,16,0,7);c.fill();c.restore();
 }
+
+function drawHalf(c,l){
+ const w=l.w,h=l.h,k=l.kind,st=l.step||34,R=Math.hypot(w,h)/2;c.save();
+ if(k==='halfh'||k==='halfs'||k==='halfo'){shapePath(c,{kind:k==='halfh'?'heart':k==='halfs'?'star':'circle',w,h});c.clip()}
+ c.fillStyle=paint(c,l.fill,w,h);
+ const rows=Math.ceil(h/(st*.5))+1;
+ for(let j=-1;j<rows;j++){const y=j*st*.5;for(let x=(j%2?st/2:0)-st;x<w+st;x+=st){
+  let t;if(k==='half')t=1-x/w;else if(k==='halfc')t=1-Math.hypot(x-w/2,y-h/2)/(R*.72);else t=1-(x/w+y/h)/2;
+  t=Math.max(0,Math.min(1,t));const r=t*st*.5*.78;if(r>.8){c.beginPath();c.arc(x,y,r,0,7);c.fill()}}}
+ c.restore()}
 function shapePath(c,l){
  const w=l.w,h=l.h,cx=w/2,cy=h/2;c.beginPath();
  switch(l.kind){
@@ -252,9 +262,9 @@ function drawLayer(c,l){
   else if(l.hs){c.fillStyle=l.hs;info.lines.forEach((s,i)=>c.fillText(s,x+(l.hsd||6),yy(i)+(l.hsd||6)));c.fillStyle=l.color}
   info.lines.forEach((s,i)=>c.fillText(s,x,yy(i)));
  }else if(l.type==='shape'){
-  shapePath(c,l);
+  if(/^half/.test(l.kind)){drawHalf(c,l)}else{shapePath(c,l);
   if(l.kind==='line'||l.kind==='squiggle'||l.kind==='ring'){c.strokeStyle=paint(c,l.fill,w,h);c.lineWidth=l.sw;c.lineCap='round';c.lineJoin='round';if(l.dash)c.setLineDash([18,14]);c.stroke()}
-  else{if(l.fill){c.fillStyle=paint(c,l.fill,w,h);c.fill()}c.shadowColor='transparent';if(l.stroke){c.strokeStyle=l.stroke;c.lineWidth=l.sw;if(l.dash)c.setLineDash([18,12]);c.stroke()}}
+  else{if(l.fill){c.fillStyle=paint(c,l.fill,w,h);c.fill()}c.shadowColor='transparent';if(l.stroke){c.strokeStyle=l.stroke;c.lineWidth=l.sw;if(l.dash)c.setLineDash([18,12]);c.stroke()}}}
  }else if(l.type==='icon'){
   if(l.tile){c.fillStyle=paint(c,l.tile,w,h);rr(c,0,0,w,h,l.tr);c.fill();c.shadowColor='transparent'}
   const s=iconSvg(l.name,l.color==='grad'?VIO:l.color,l.sw),im=s&&getImg(svgUrl(s)),pd=l.tile?w*.2:0;
@@ -300,6 +310,7 @@ function drawBg(c,P){
   if(b.pat==='dots'){for(let y=s/2;y<h;y+=s)for(let x=s/2;x<w;x+=s){c.beginPath();c.arc(x,y,3.5,0,7);c.fill()}}
   else if(b.pat==='grid'){c.lineWidth=2;c.beginPath();for(let x=0;x<=w;x+=s){c.moveTo(x,0);c.lineTo(x,h)}for(let y=0;y<=h;y+=s){c.moveTo(0,y);c.lineTo(w,y)}c.stroke()}
   else if(b.pat==='rays'){const n=24,cx=w/2,cy=h/2,R=Math.hypot(w,h);for(let k=0;k<n;k+=2){const a0=k*2*Math.PI/n,a1=(k+1)*2*Math.PI/n;c.beginPath();c.moveTo(cx,cy);c.lineTo(cx+Math.cos(a0)*R,cy+Math.sin(a0)*R);c.lineTo(cx+Math.cos(a1)*R,cy+Math.sin(a1)*R);c.closePath();c.fill()}}
+  else if(b.pat==='half'){const st=s;for(let j=0;j*st*.5<h+st;j++){const y=j*st*.5;for(let x=(j%2?st/2:0);x<w+st;x+=st){const t=Math.max(0,1-y/h*1.15);const r=t*st*.5*.8;if(r>.8){c.beginPath();c.arc(x,y,r,0,7);c.fill()}}}}
   else if(b.pat==='gingham'){for(let y=0,j=0;y<h;y+=s,j++)for(let x=0,i=0;x<w;x+=s,i++){if((i+j)%2===0)c.fillRect(x,y,s,s)}}
   c.restore()}
 }
@@ -720,9 +731,13 @@ function tBlank(){const P=newPost(1080,1920);return P}
 const CREME='#FFF6E8',OURO='#FFE3A3';
 function sticker(P,y,txt,o){const t=mkText(Object.assign({x:0,y,w:900,size:120,weight:800,color:ROSA,bg:'#FFFFFF',pad:22,radius:6,fit:true,lh:1,text:txt},o));ctr(P,t);if(o&&o.dx)t.x+=o.dx;return t}
 function foto(x,y,w,h,rot){return[mkShape('rect',{x,y,w,h,rot:rot||0,fill:CREME,stroke:'#FFFFFF',sw:16,radius:34,shadow:true}),mkShape('rect',{x:x+34,y:y+34,w:w-68,h:h-68,rot:rot||0,fill:'rgba(224,72,158,.10)',stroke:ROSA,sw:4,dash:true,radius:22}),mkText({x:x+40,y:y+h/2-40,w:w-80,size:46,weight:700,color:ROSA,align:'center',rot:rot||0,text:'Sua foto aqui'})]}
+
+function fitSz(txt,base,w,k){const m=Math.max(...String(txt).split('\n').map(s=>s.length),1);return Math.round(Math.min(base,w/(m*(k||.5))))}
+function toStory(P){P.h=1920;P.layers.forEach(l=>{if(l.y===0&&l.h===1350)l.h=1920;else l.y+=285});return P}
+const sw=f=>v=>{const P=f(v);return v.fmt==='story'?toStory(P):P};
 function tAdesivo(v){const P=newPost(1080,1350);P.bg={t:'grad',c1:'#2A1255',c2:'#8A2E86',ang:200};
  P.layers.push(mkShape('rect',{x:0,y:0,w:1080,h:1350,fill:'rgba(18,8,40,.28)',radius:0}),
-  mkText({x:70,y:80,w:300,size:30,weight:700,color:'#fff',ls:5,upper:true,op:.85,text:'Cavy Price'}),
+  mkText({x:70,y:80,w:300,size:30,weight:700,color:'#fff',ls:5,upper:true,op:.85,text:v.brand||'Cavy Price'}),
   mkText({x:340,y:74,w:400,size:40,weight:400,italic:true,font:'Instrument Serif',color:'#fff',align:'center',text:'gestão simples'}),
   mkText({x:720,y:80,w:290,size:30,weight:700,color:'#fff',ls:5,upper:true,op:.85,align:'right',text:'@cavyapp'}),
   mkShape('burst',{x:760,y:330,w:230,h:230,fill:OURO}),mkShape('star',{x:120,y:430,w:90,h:90,fill:'#fff'}),mkShape('star',{x:250,y:870,w:70,h:70,fill:'#fff'}),
@@ -754,7 +769,7 @@ function tCarimbo(v){const P=newPost(1080,1350);P.bg={t:'solid',c1:'#D98EAF',pat
   mkShape('star',{x:790,y:560,w:90,h:90,fill:'#9C1B3A'}),mkShape('star',{x:170,y:880,w:90,h:90,fill:'#9C1B3A'}));P.name='Carimbo de impacto';return P}
 function tSinal(v){const P=newPost(1080,1350);P.bg={t:'solid',c1:'#EE82B8'};
  P.layers.push(mkBrand('word',{x:70,y:70,w:240,h:70,color:TINTA,sub:v.app||'price'}),mkText({x:600,y:90,w:410,size:38,weight:600,color:TINTA,align:'right',text:'@cavyapp'}),
-  mkText({x:40,y:210,w:1000,size:225,weight:400,font:'Instrument Serif',color:TINTA,upper:true,align:'center',lh:.92,text:v.a||'Esse é o\nmomento'}),
+  mkText({x:40,y:210,w:1000,size:fitSz(v.a||'Esse é o\nmomento',225,940,.5),weight:400,font:'Instrument Serif',color:TINTA,upper:true,align:'center',lh:.92,text:v.a||'Esse é o\nmomento'}),
   mkShape('rect',{x:520,y:760,w:500,h:440,rot:2,fill:'#fff',stroke:TINTA,sw:3,dash:true,radius:6}),
   mkText({x:550,y:790,w:440,size:44,weight:600,color:TINTA,lh:1.2,rot:2,text:v.b||'Para você parar de chutar o preço e saber o seu lucro.'}),
   ...foto(60,800,420,380,-5));P.name='Serifa de impacto';return P}
@@ -766,13 +781,13 @@ function tPainel(v){const P=newPost(1080,1350);P.bg={t:'solid',c1:'#EFE9F8',pat:
   mkShape('rect',{x:225,y:520,w:560,h:420,rot:-3,fill:'#fff',radius:8,shadow:true,op:.55}),
   mkShape('rect',{x:260,y:560,w:590,h:400,fill:ROSAS,radius:36,shadow:true}),
   mkText({x:300,y:610,w:510,size:104,weight:400,font:'Instrument Serif',color:VIOD,lh:.98,text:v.c||'Custo certo'}),
-  mkText({x:300,y:830,w:510,size:70,weight:400,italic:true,font:'Instrument Serif',color:ROSA,text:'passo a passo'}),
+  mkText({x:300,y:830,w:510,size:70,weight:400,italic:true,font:'Instrument Serif',color:ROSA,text:v.e||'passo a passo'}),
   mkText({x:380,y:1040,w:540,size:52,weight:400,italic:true,font:'Instrument Serif',color:ROSAS,align:'right',lh:1.1,text:v.d||'do insumo\nao lucro real'}));P.name='Painel de dica';return P}
 function tEditorial(v){const P=newPost(1080,1350);P.bg={t:'grad',c1:'#241046',c2:'#5B34A8',ang:190};
  P.layers.push(mkShape('rect',{x:0,y:0,w:1080,h:1350,fill:'rgba(18,8,40,.30)',radius:0}),
-  mkText({x:70,y:90,w:500,size:38,weight:600,color:'#fff',op:.9,text:'@cavyapp'}),mkText({x:560,y:90,w:450,size:38,weight:800,color:'#fff',align:'right',text:'Cavy Price'}),
-  mkText({x:60,y:300,w:960,size:230,weight:400,font:'Instrument Serif',color:'#FFF6F9',align:'center',lh:1,text:v.a||'Preço'}),
-  mkText({x:60,y:520,w:960,size:230,weight:400,italic:true,font:'Instrument Serif',color:'#F5A3CF',align:'center',lh:1,text:v.b||'justo'}),
+  mkText({x:70,y:90,w:500,size:38,weight:600,color:'#fff',op:.9,text:'@cavyapp'}),mkText({x:560,y:90,w:450,size:38,weight:800,color:'#fff',align:'right',text:v.brand||'Cavy Price'}),
+  mkText({x:60,y:300,w:960,size:fitSz(v.a||'Preço',230,940,.46),weight:400,font:'Instrument Serif',color:'#FFF6F9',align:'center',lh:1,text:v.a||'Preço'}),
+  mkText({x:60,y:520,w:960,size:fitSz(v.b||'justo',230,940,.46),weight:400,italic:true,font:'Instrument Serif',color:'#F5A3CF',align:'center',lh:1,text:v.b||'justo'}),
   mkShape('sparkle',{x:140,y:380,w:120,h:120,fill:OURO}),mkShape('sparkle',{x:820,y:340,w:150,h:150,fill:OURO}),mkShape('sparkle',{x:900,y:470,w:60,h:60,fill:OURO}),
   ctr(P,mkText({x:0,y:960,w:860,size:46,weight:600,color:'#fff',bg:'#7A3C8E',pad:30,radius:12,align:'center',lh:1.2,bd:'#F5A3CF',bdw:3,dash:true,text:v.c||'que todo empreendedor\nprecisa conhecer'})),
   mkShape('heart',{x:110,y:930,w:80,h:80,fill:'#F5A3CF'}),mkShape('heart',{x:880,y:1090,w:80,h:80,fill:'#F5A3CF'}));P.name='Capa editorial';return P}
@@ -794,17 +809,23 @@ const TPL=[
  {n:'Em branco',d:'Comece do zero',f:tBlank},
 ];
 const PAUTAS=[
+ {app:"Price",t:"Preço justo: foto do seu trabalho (Feed)",q:"Estilos novos",tpl:"figurinha",v:{"a":"Seu preço está justo?","b":"descubra no Cavy Price","name":"Figurinha preço justo"},l:"Seu preço está justo?\n\nO Cavy Price calcula o custo de cada serviço e mostra o lucro real. Teste 7 dias grátis.\n\nclique no link da bio e conheça o Cavy Price"},
+ {app:"Price",t:"Quanto custa de verdade (Feed)",q:"Estilos novos",tpl:"adesivo",v:{"name":"Adesivo quanto custa"},l:"Você sabe quanto custa de verdade cada produto?\n\nO Cavy Price faz a conta por você: materiais, tempo e margem.\n\nclique no link da bio e conheça o Cavy Price"},
+ {app:"Price",t:"Precificar é cuidado (Feed)",q:"Estilos novos",tpl:"carimbo",v:{"name":"Carimbo precificar"},l:"Precificar é um ato de cuidado.\n\nCom o preço certo, o seu trabalho se sustenta e você respira.\n\nclique no link da bio e conheça o Cavy Price"},
+ {app:"Price",t:"Cobrar certo (Feed)",q:"Estilos novos",tpl:"raios",v:{"name":"Frase cobrar certo"},l:"Cobrar certo é cuidar de quem trabalha.\n\nclique no link da bio e conheça o Cavy Price"},
+ {app:"Training",t:"Treino organizado (Feed)",q:"Estilos novos",tpl:"marca",v:{"l":["treino bom","é treino","que o aluno","faz no","celular"],"name":"Frase treino no celular"},l:"Treino bom é treino que o aluno faz no celular.\n\nclique no link da bio e conheça o Cavy Training"},
+
  {app:"Price",t:"Carrossel 4: mito ou verdade (6 slides)",q:'Carrossel',tpl:'car',v:{"l1": "Mito ou verdade?", "l2": "precificação\nsem mistério", "hi": "arraste", "app": "price", "name": "Carrossel mito ou verdade", "steps": [["Quem vende mais lucra mais", "Nem sempre. Sem saber o custo, dá para vender muito e sobrar pouco.", "Mito"], ["O preço certo parte do custo", "Some os materiais, o seu tempo e a margem de lucro que você quer.", "Verdade"], ["Calcular preço é coisa de planilha", "O Cavy Price calcula o custo e o preço de venda por você.", "Mito"], ["Dá para começar hoje", "Cadastre o primeiro material e veja quanto sobra.", "Verdade"]], "cta": ["Teste 7 dias grátis", "clique no link da bio e conheça o Cavy Price", "price.cavyapp.com.br"]},l:"Mito ou verdade? Arraste e confira.\n\nMito: quem vende mais lucra mais.\nVerdade: o preço certo parte do custo.\nMito: calcular preço é coisa de planilha.\nVerdade: dá para começar hoje.\n\nO Cavy Price calcula o custo e o preço de venda por você.\n\nTeste 7 dias grátis. Link na bio.\n\n#precificacao #empreendedorismo #pequenosnegocios"},
  {app:"Price",t:"Carrossel 5: antes e depois da agenda (5 slides)",q:'Carrossel',tpl:'car',v:{"l1": "Do áudio", "l2": "ao link de\nagendamento", "hi": "arraste", "app": "price", "name": "Carrossel antes e depois", "steps": [["Antes: áudios para marcar", "O cliente manda mensagem, você responde, combina e anota no caderno.", "Antes"], ["Depois: link de agendamento", "O cliente escolhe o serviço, o dia e o horário sozinho.", "Depois"], ["Você só confirma", "A agenda do Cavy Price fica organizada no celular.", "Agenda"]], "cta": ["Teste 7 dias grátis", "clique no link da bio e conheça o Cavy Price", "price.cavyapp.com.br"]},l:"Do áudio ao link. Arraste para ver a diferença.\n\nAntes: mensagem, resposta, combinar horário, anotar no caderno.\nDepois: o cliente escolhe o serviço, o dia e o horário sozinho pelo link.\n\nVocê só confirma.\n\nTeste 7 dias grátis. Link na bio.\n\n#agendaonline #organizacao #empreendedorismofeminino"},
  {app:"Price",t:"Carrossel 1: 5 passos para precificar (7 slides)",q:'Carrossel',tpl:'car',v:{"l1": "5 passos", "l2": "para precificar\ndo jeito certo", "hi": "sem chute", "app": "price", "name": "Carrossel 5 passos", "steps": [["Cadastre cada material", "Anote o que você compra e o preço que pagou."], ["Veja o custo de cada porção", "O app calcula o custo por unidade do que você usa."], ["Coloque o seu tempo no preço", "O seu trabalho também precisa entrar na conta."], ["Escolha a sua margem", "Defina quanto de lucro você quer ter em cada venda."], ["Confira o que sobra", "No Caixa você vê o lucro do mês."]], "cta": ["Teste 7 dias grátis", "clique no link da bio e conheça o Cavy Price", "price.cavyapp.com.br"]},l:"Preço no chute custa caro. Arraste para ver os 5 passos.\n\n1. Cadastre cada material, com o preço que pagou.\n2. Veja o custo de cada porção ou uso.\n3. Coloque o seu tempo no preço.\n4. Escolha a sua margem de lucro.\n5. Confira o que sobra no Caixa.\n\nO Cavy Price faz essas contas por você.\n\nTeste 7 dias grátis. Link na bio.\n\n#precificacao #empreendedorismo #pequenosnegocios #microempreendedor"},
  {app:"Price",t:"Carrossel 2: MEI em 2027 (6 slides)",q:'Carrossel',tpl:'car',v:{"l1": "MEI em 2027", "l2": "o que muda\ncom o novo teto", "hi": "arraste", "app": "price", "name": "Carrossel MEI 2027", "steps": [["Teto de R$ 110 mil", "A partir de 1º de janeiro de 2027 o limite anual sobe de R$ 81 mil para R$ 110 mil."], ["Até 2 funcionários", "O MEI poderá ter até 2 empregados, com salário mínimo ou piso da categoria."], ["O DAS não muda pelo teto", "O valor do DAS depende do salário mínimo, e não do novo limite."], ["Acompanhe o que sobra", "No Cavy Price você vê quanto entra e quanto sobra no mês."]], "cta": ["Teste 7 dias grátis", "clique no link da bio e conheça o Cavy Price", "price.cavyapp.com.br"]},l:"O teto do MEI vai subir. Arraste para ver o que muda em 2027.\n\nLimite anual de R$ 81 mil para R$ 110 mil, até 2 funcionários, e o DAS não muda por causa do teto (Lei Complementar 238/2026).\n\nConfirme as regras com seu contador.\n\nTeste 7 dias grátis. Link na bio.\n\n#mei #microempreendedor #empreendedorismo #pequenosnegocios"},
  {app:"Training",t:"Carrossel 3: 3 dicas para aluno novo (5 slides)",q:'Carrossel',tpl:'car',v:{"l1": "Aluno novo?", "l2": "3 dicas para\nele ficar", "hi": "em janeiro", "app": "training", "name": "Carrossel aluno novo", "steps": [["Comece devagar", "Aumente carga e volume aos poucos, sem pressa de resultado."], ["Metas realistas", "20 a 30 minutos algumas vezes por semana já fazem diferença."], ["Treino sempre à mão", "No Cavy Training o aluno abre o treino no celular."]], "cta": ["Teste grátis", "clique no link da bio e conheça o Cavy Training", "training.cavyapp.com.br"]},l:"Janeiro traz alunos novos cheios de vontade. Arraste para ver 3 dicas para eles ficarem.\n\n1. Comece devagar.\n2. Metas realistas.\n3. Treino sempre à mão, no celular.\n\nNo Cavy Training você monta o treino e o aluno abre no celular.\n\nTeste grátis. Link na bio.\n\n#personaltrainer #treino #fitness #projetoverao"},
- {app:"Price",t:"Post 1: MEI em 2027 (Feed)",q:'Pesquisa dezembro',tpl:"capa",v:{"fmt": "feed", "l1": "MEI em 2027", "l2": "teto sobe de R$ 81 mil\npara R$ 110 mil", "hi": "e agora?", "app": "price", "name": "Post MEI 2027", "handle": "@cavyapp"},l:"O teto do MEI vai subir.\n\nA partir de 1º de janeiro de 2027, o limite anual de faturamento passa de R$ 81 mil para R$ 110 mil (Lei Complementar 238/2026). O MEI também poderá ter até 2 funcionários.\n\nO aumento do teto, por si só, não muda o valor do DAS.\n\nNo Cavy Price você acompanha o faturamento do ano e o que sobra no fim do mês.\n\nConfirme as regras com seu contador.\n\nTeste 7 dias grátis. Link na bio.\n\n#mei #microempreendedor #empreendedorismo #pequenosnegocios"},
- {app:"Price",t:"Post 2: ressaca de janeiro (Feed)",q:'Pesquisa dezembro',tpl:"capa",v:{"fmt": "feed", "l1": "Ressaca\nde janeiro", "l2": "dezembro vendeu bem,\njaneiro pede caixa", "hi": "planeje o caixa", "app": "price", "name": "Post ressaca de janeiro", "handle": "@cavyapp"},l:"Dezembro vendeu bem? Janeiro costuma ser mais devagar, e impostos, fornecedores e custos fixos continuam chegando.\n\nÉ a chamada ressaca de janeiro. O que ajuda: saber quanto entra, quanto sai e quanto sobra de verdade.\n\nNo Cavy Price o Caixa mostra o que você tem para receber e o lucro por mês.\n\nTeste 7 dias grátis. Link na bio.\n\n#financas #caixa #pequenosnegocios #empreendedorismo"},
- {app:"Training",t:"Post 3: alunos novos em janeiro (Feed)",q:'Pesquisa dezembro',tpl:"capa",v:{"fmt": "feed", "l1": "Janeiro\nchegou", "l2": "alunos novos começam agora\nem ritmo de verão", "hi": "comece certo", "app": "training", "name": "Post alunos novos", "handle": "@cavyapp"},l:"Janeiro e fevereiro concentram a chegada de alunos novos, e a vontade de começar vem forte.\n\nPara o aluno ficar, comece devagar e aumente carga e volume aos poucos. Depois do começo, o foco passa a ser manter a frequência.\n\nNo Cavy Training você monta o treino e o aluno abre no celular, sempre à mão.\n\nTeste grátis. Link na bio.\n\n#personaltrainer #treino #fitness #projetoverao"},
+ {app:"Price",t:"Post 1: MEI em 2027 (Feed)",q:'Pesquisa dezembro',tpl:"painel",v:{"t":"MEI em 2027:\no que muda","c":"Teto de R$ 110 mil","e":"o que muda","d":"de R$ 81 mil\npara R$ 110 mil","name":"Post MEI 2027"},l:"O teto do MEI vai subir.\n\nA partir de 1º de janeiro de 2027, o limite anual de faturamento passa de R$ 81 mil para R$ 110 mil (Lei Complementar 238/2026). O MEI também poderá ter até 2 funcionários.\n\nO aumento do teto, por si só, não muda o valor do DAS.\n\nNo Cavy Price você acompanha o faturamento do ano e o que sobra no fim do mês.\n\nConfirme as regras com seu contador.\n\nTeste 7 dias grátis. Link na bio.\n\n#mei #microempreendedor #empreendedorismo #pequenosnegocios"},
+ {app:"Price",t:"Post 2: ressaca de janeiro (Feed)",q:'Pesquisa dezembro',tpl:"marca",v:{"l":["depois do","dezembro cheio","janeiro pede","planejar","o caixa"],"name":"Post ressaca de janeiro"},l:"Dezembro vendeu bem? Janeiro costuma ser mais devagar, e impostos, fornecedores e custos fixos continuam chegando.\n\nÉ a chamada ressaca de janeiro. O que ajuda: saber quanto entra, quanto sai e quanto sobra de verdade.\n\nNo Cavy Price o Caixa mostra o que você tem para receber e o lucro por mês.\n\nTeste 7 dias grátis. Link na bio.\n\n#financas #caixa #pequenosnegocios #empreendedorismo"},
+ {app:"Training",t:"Post 3: alunos novos em janeiro (Feed)",q:'Pesquisa dezembro',tpl:"editorial",v:{"a":"Janeiro","b":"chegou","c":"alunos novos começam agora\nem ritmo de verão","brand":"Cavy Training","name":"Post alunos novos"},l:"Janeiro e fevereiro concentram a chegada de alunos novos, e a vontade de começar vem forte.\n\nPara o aluno ficar, comece devagar e aumente carga e volume aos poucos. Depois do começo, o foco passa a ser manter a frequência.\n\nNo Cavy Training você monta o treino e o aluno abre no celular, sempre à mão.\n\nTeste grátis. Link na bio.\n\n#personaltrainer #treino #fitness #projetoverao"},
  {app:"Price",t:"Story 1: quanto sobra (Story)",q:'Pesquisa dezembro',tpl:"perg",v:{"q": "Você sabe quanto sobra no fim do mês?", "accent": "Veja o lucro real de cada serviço.", "cta": "Teste 7 dias grátis", "url": "price.cavyapp.com.br", "app": "price"},l:"Você sabe quanto sobra no fim do mês?\n\nVeja o lucro real de cada serviço no Cavy Price.\n\nTeste 7 dias grátis."},
  {app:"Price",t:"Story 2: agenda de janeiro (Story)",q:'Pesquisa dezembro',tpl:"cta",v:{"q": "Agenda aberta", "accent": "seu cliente marca sozinho", "url": "price.cavyapp.com.br/cavyprice"},l:"Agenda de janeiro aberta.\n\nSeu cliente escolhe o serviço, o dia e o horário sozinho, pelo link do Cavy Price. Você só confirma.\n\nTeste 7 dias grátis."},
- {app:"Training",t:"Story 3: comece devagar (Story)",q:'Pesquisa dezembro',tpl:"capa",v:{"fmt": "story", "l1": "Aluno novo?", "l2": "comece devagar\ne aumente aos poucos", "hi": "comece certo", "app": "training", "name": "Story comece devagar", "handle": "@cavyapp"},l:"Aluno novo em janeiro? Comece devagar, comece certo.\n\nAumente carga e volume aos poucos e deixe o treino à mão no celular, com o Cavy Training.\n\nTeste grátis."},
+ {app:"Training",t:"Story 3: comece devagar (Story)",q:'Pesquisa dezembro',tpl:"sinal",v:{"fmt":"story","a":"Comece\ndevagar","b":"Aumente carga e volume aos poucos, sem pressa de resultado.","app":"training","name":"Story comece devagar"},l:"Aluno novo em janeiro? Comece devagar, comece certo.\n\nAumente carga e volume aos poucos e deixe o treino à mão no celular, com o Cavy Training.\n\nTeste grátis."},
  {app:'Price',t:'Capa 1: 5 passos para precificar (Story)',q:'Sugestão',tpl:'capa',v:{fmt:'story',l1:'5 passos',l2:'que eu uso pra\nprecificar do jeito certo',hi:'sem chute',app:'price',name:'5 passos precificar Story'},l:'Preço no chute custa caro.\n\nOs 5 passos:\n1. Cadastre cada material que você compra, com o preço que pagou.\n2. Descubra o custo de cada porção ou uso.\n3. Some o seu tempo de trabalho.\n4. Defina a margem de lucro que você quer.\n5. Confira quanto sobra no fim do mês.\n\nO Cavy Price faz essas contas por você.\n\nTeste 7 dias grátis. Link na bio.\n\n#precificacao #empreendedorismo #pequenosnegocios'},
  {app:'Price',t:'Capa 2: agenda sozinho (Story)',q:'Sugestão',tpl:'capa',v:{fmt:'story',l1:'Seu cliente',l2:'marca horário\ncom você',hi:'sozinho',app:'price',name:'Agenda sozinho Story'},l:'Chega de mandar áudio para marcar horário.\n\nCom o link de agendamento do Cavy Price, seu cliente escolhe o serviço, o dia e o horário sozinho. Você só confirma.\n\nTeste 7 dias grátis. Link na bio.\n\n#agendaonline #organizacao #empreendedorismofeminino'},
  {app:'Training',t:'Capa 3: treino no celular (Story)',q:'Sugestão',tpl:'capa',v:{fmt:'story',l1:'Treino do aluno',l2:'sempre à mão',hi:'no celular',app:'training',name:'Treino no celular Story'},l:'O treino do seu aluno sempre à mão.\n\nNo Cavy Training você monta o treino e o aluno abre no celular, quando e onde quiser.\n\nTeste grátis. Link na bio.\n\n#personaltrainer #treino #fitness'},
@@ -886,7 +907,7 @@ function buildFrom(p,style,info){
  P.name=p.t;P.caption=p.l;P.pk=p.t;return P;
 }
 
-const TKEY={car:tCar,capa:tCapa,app:tApp,perg:tPergunta,dica:tDica,antes:tAntes,cta:tCTA};
+const TKEY={adesivo:sw(tAdesivo),marca:sw(tMarca),raios:sw(tRaios),figurinha:sw(tFigurinha),carimbo:sw(tCarimbo),sinal:sw(tSinal),painel:sw(tPainel),editorial:sw(tEditorial),car:tCar,capa:tCapa,app:tApp,perg:tPergunta,dica:tDica,antes:tAntes,cta:tCTA};
 function loadPost(P,keepSid){if(Array.isArray(P)){loadDeck(P,0);return}DECK=[P];DI=0;S=P;fixUid(P);sel=null;msel=[];resetHist();syncFmt();renderStrip();fit();draw();renderProps();saveSoon()}
 function stash(){DECK[DI]=S;if(!S.layers.length)return;const i=SAVED.findIndex(s=>s.id===S.sid);if(i>=0)return;SAVED.unshift({id:'p'+Date.now(),name:(S.name||'Post')+' (anterior)',post:clone(S),deck:DECK.length>1?clone(DECK):null,thumb:mkThumb(S)});SAVED.length=Math.min(SAVED.length,14)}
 function mkThumb(P){const c=document.createElement('canvas'),k=180/P.w;c.width=180;c.height=Math.round(P.h*k);const x=c.getContext('2d');x.scale(k,k);drawPost(x,clone(P));return c.toDataURL('image/jpeg',.7)}
@@ -913,6 +934,8 @@ const ELS=[
  ['Formas','Círculo',()=>mkShape('circle')],['Formas','Retângulo',()=>mkShape('rect')],['Formas','Pílula',()=>mkShape('pill',{w:600,h:140})],['Formas','Brilho',()=>mkShape('sparkle',{fill:VIO,w:160,h:160})],
  ['Formas','Estrela',()=>mkShape('star',{fill:'#FFD84D',w:200,h:200})],['Formas','Selo',()=>mkShape('burst',{w:280,h:280})],['Formas','Coração',()=>mkShape('heart',{w:240,h:220})],['Formas','Mancha',()=>mkShape('blob',{fill:VIOS,w:420,h:380})],
  ['Formas','Rabisco',()=>mkShape('squiggle',{fill:ROSA,w:400,h:60,sw:14})],['Formas','Linha',()=>mkShape('line',{fill:TINTA,w:600,h:20,sw:8})],['Formas','Anel',()=>mkShape('ring',{fill:VIO,w:300,h:300,sw:16})],
+ ['Halftone','Degradê de pontos',()=>mkShape('half',{fill:ROSA,w:700,h:420,step:36})],['Halftone','Pontos radiais',()=>mkShape('halfc',{fill:VIO,w:520,h:520,step:34})],['Halftone','Pontos diagonais',()=>mkShape('halfd',{fill:TINTA,w:640,h:640,step:38})],
+ ['Halftone','Coração de pontos',()=>mkShape('halfh',{fill:ROSA,w:520,h:480,step:26})],['Halftone','Estrela de pontos',()=>mkShape('halfs',{fill:VIO,w:520,h:520,step:26})],['Halftone','Círculo de pontos',()=>mkShape('halfo',{fill:ROSA,w:520,h:520,step:26})],
 ];
 const ICO_DEF='Calendar CalendarCheck Clock Check CircleCheck Wallet Banknote Tag Package ShoppingBag Store Users User Bell MessageCircle Link Smartphone TrendingUp ChartColumn Percent Calculator Receipt CreditCard Target Trophy Dumbbell Flame Zap Heart Star Sparkles Scissors Brush Cake Coffee Camera Gift Truck MapPin Mail Lock ShieldCheck Lightbulb Rocket ThumbsUp Smile Flag Medal Timer QrCode Instagram Phone Share2 Search House Settings Wand'.split(' ');
 const ALIAS={calendario:'calendar',agenda:'calendar',dinheiro:'banknote',preco:'tag',cliente:'user',clientes:'users',whatsapp:'message',mensagem:'message',estoque:'package',caixa:'wallet',lucro:'trending',relogio:'clock',hora:'clock',certo:'check',coracao:'heart',estrela:'star',celular:'smartphone',notificacao:'bell',aviso:'bell',treino:'dumbbell',academia:'dumbbell',ranking:'trophy',trofeu:'trophy',meta:'target',alvo:'target',grafico:'chart',lupa:'search',busca:'search',casa:'house',configuracao:'settings',presente:'gift',entrega:'truck',calculadora:'calculator',recibo:'receipt',cartao:'credit',cadeado:'lock',raio:'zap',fogo:'flame',localizacao:'map-pin',foto:'camera',imagem:'image',bolo:'cake',cafe:'coffee',tesoura:'scissors',pincel:'brush',brilho:'sparkles',pessoa:'user',pessoas:'users',sorriso:'smile',desconto:'percent',compras:'shopping',sacola:'shopping-bag',loja:'store',livro:'book',ideia:'lightbulb',lampada:'lightbulb',alerta:'triangle-alert',seta:'arrow',coroa:'crown',flor:'flower',musica:'music',video:'video',telefone:'phone'};
@@ -950,6 +973,13 @@ async function stkSearch(){
   box.innerHTML=j.icons&&j.icons.length?j.icons.map(n=>{const[p,i]=n.split(':');return'<button class="cell" data-act="stkAdd" data-p="'+p+'" data-i="'+i+'" aria-label="'+esc(i)+'" style="padding:6px"><img loading="lazy" src="https://api.iconify.design/'+p+'/'+i+'.svg" alt="" style="width:100%;aspect-ratio:1"></button>'}).join(''):'<p class="hint">Nada encontrado. Tente em inglês.</p>'
  }catch(e){box.innerHTML='<p class="hint">Sem conexão com o banco de figurinhas.</p>'}
 }
+
+async function saveBlob(blob,name,many){
+ if(DL){await DL.save({filename:name,data:blob});return 'ok'}
+ const f=new File([blob],name,{type:blob.type||'image/png'});
+ const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ if(ios&&!many&&navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});return 'ok'}catch(e){if(e&&e.name==='AbortError')return 'cancel'}}
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);return 'ok'}
 /* ===== Painel esquerdo ===== */
 const LIB=[];/* prints prontos: {id,n,app,src} */
 let calM=null,calSel=null;
@@ -1083,8 +1113,8 @@ $('#ver').onclick=async()=>{
   const urls=bl.map(b=>URL.createObjectURL(b)),nm=fname(S.name);
   modal('<h3>Carrossel pronto: '+bl.length+' slides</h3><div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:8px">'+urls.map((u,i)=>'<div style="flex:none;width:150px"><img src="'+u+'" alt="Slide '+(i+1)+'" style="width:100%;border-radius:8px"><div style="font-size:11px;text-align:center;color:#6a6585">Slide '+(i+1)+'</div></div>').join('')+'</div><div class="row" style="justify-content:center;margin-top:8px"><button class="btn pri" id="dl">Salvar todos os PNG</button><button class="btn" id="cc">Copiar legenda</button><button class="btn" id="cl">Fechar</button></div><p class="hint" style="text-align:center">No iPhone, segure cada imagem e toque em Salvar na Fototeca. Poste na ordem dos números. Tamanho '+S.w+' x '+S.h+'.</p>');
   $('#cl').onclick=()=>{closeModal();urls.forEach(u=>URL.revokeObjectURL(u))};$('#cc').onclick=()=>copyText(S.caption||'');
-  $('#dl').onclick=async()=>{if(!DL){toast('Aqui o download direto não está disponível. Segure cada imagem para salvar.');return}
-   try{for(let i=0;i<bl.length;i++)await DL.save({filename:nm+'-'+String(i+1).padStart(2,'0')+'.png',data:bl[i]});toast('Salvos')}catch(err){toast(err&&err.code==='declined'?'Download cancelado':'Não consegui salvar. Segure cada imagem para salvar.')}};
+  $('#dl').onclick=async()=>{
+   try{for(let i=0;i<bl.length;i++){await saveBlob(bl[i],nm+'-'+String(i+1).padStart(2,'0')+'.png',true);await new Promise(r=>setTimeout(r,350))}toast('Salvos')}catch(err){toast(err&&err.code==='declined'?'Download cancelado':'Não consegui salvar. Segure cada imagem para salvar.')}};
   return}
  cv.toBlob(blob=>{
   if(!blob){toast('Não consegui gerar a imagem');return}
@@ -1093,8 +1123,7 @@ $('#ver').onclick=async()=>{
   modal('<h3>Post pronto</h3><img src="'+url+'" alt="Post pronto"><div class="row" style="justify-content:center"><button class="btn pri" id="dl">Salvar PNG</button><button class="btn" id="cc">Copiar legenda</button><button class="btn" id="cl">Fechar</button></div><p class="hint" style="text-align:center">No iPhone, também dá para segurar a imagem e tocar em Salvar na Fototeca. Tamanho '+S.w+' x '+S.h+'.</p>');
   $('#cl').onclick=()=>{closeModal();URL.revokeObjectURL(url)};$('#cc').onclick=()=>copyText(S.caption||'');
   $('#dl').onclick=async()=>{
-   if(!DL){toast('Aqui o download direto não está disponível. Segure a imagem para salvar.');return}
-   try{await DL.save({filename:nm+'.png',data:blob});toast('Salvo')}catch(err){toast(err&&err.code==='declined'?'Download cancelado':'Não consegui salvar. Segure a imagem para salvar.')}
+   try{const r=await saveBlob(blob,nm+'.png');toast(r==='cancel'?'Cancelado':'Salvo')}catch(err){toast(err&&err.code==='declined'?'Download cancelado':'Não consegui salvar. Segure a imagem para salvar.')}
   };
  },'image/png');
 };
