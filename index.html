@@ -800,72 +800,72 @@ const nl=s=>String(s).split('\n').length;
 function sBase(bg){const P=newPost(1080,1920);P.bg=bg;return P}
 function foot(P,v,y,fg,pillBg,pillFg){const t=mkText({x:0,y,w:900,size:36,weight:800,color:pillFg||VIOD,bg:pillBg||'#fff',pad:24,radius:60,fit:true,text:v.cta||('clique no link da bio e conheça o Cavy '+(v.app==='training'?'Training':'Price'))});ctr(P,t);P.layers.push(t);P.layers.push(mkText({x:60,y:y+110,w:960,size:34,weight:700,color:fg||TINTA,align:'center',op:.8,text:'@cavyapp'}))}
 function stk(name,o){return mkIcon(name,Object.assign({w:300,h:300,color:TINTA,sw:1.7,tile:'#fff',tr:90,shadow:true},o))}
-function sJornal(v){const P=sBase({t:'solid',c1:'#D4CEC4',pat:'half',pc:'rgba(40,40,40,.15)',ps:34});
- P.layers.push(mkShape('torn',{x:150,y:560,w:780,h:1130,fill:'#F8F5EF',shadow:true}),
-  mkShape('rect',{x:660,y:515,w:300,h:90,rot:14,fill:'rgba(244,150,190,.92)',radius:4}),mkShape('rect',{x:100,y:1630,w:300,h:90,rot:14,fill:'rgba(244,150,190,.92)',radius:4}),
-  stk('Megaphone',{x:50,y:130,w:430,h:430,rot:-12,tr:130}),
-  mkShape('line',{x:520,y:190,w:150,h:12,rot:-20,fill:TINTA,sw:12}),mkShape('line',{x:540,y:260,w:150,h:12,rot:5,fill:TINTA,sw:12}),mkShape('line',{x:520,y:330,w:130,h:12,rot:25,fill:TINTA,sw:12}),
-  mkShape('heart',{x:700,y:150,w:100,h:90,fill:ROSA}),mkShape('star',{x:840,y:290,w:110,h:110,fill:ROSA,stroke:TINTA,sw:6}),mkShape('star',{x:60,y:860,w:100,h:100,fill:'rgba(0,0,0,0)',stroke:TINTA,sw:6}),
-  mkText({x:215,y:720,w:650,size:fitSz(v.t||'Novidade\nno ar',120,650,.55),weight:800,color:TINTA,lh:1,text:v.t||'Novidade\nno ar'}),
-  mkText({x:215,y:720+nl(v.t||'Novidade\nno ar')*fitSz(v.t||'Novidade\nno ar',120,650,.55)+40,w:650,size:92,weight:400,italic:true,font:'Instrument Serif',color:ROSA,lh:1,text:v.s||'saiu agora'}),
+
+function badge(x,y,s,txt,fill,fg,rot){return[mkShape('burst',{x,y,w:s,h:s,fill,rot:rot||0,shadow:true}),mkText({x:x+s*.1,y:y+s/2-s*.13,w:s*.8,size:Math.round(s*.2),weight:800,color:fg,align:'center',upper:true,lh:1,rot:rot||0,text:txt})]}
+function tape(x,y,rot,col,w){return mkShape('rect',{x,y,w:w||300,h:86,rot,fill:col||'rgba(244,150,190,.92)',radius:4})}
+function sJornal(v){const P=sBase({t:'solid',c1:'#D4CEC4',pat:'half',pc:'rgba(40,40,40,.15)',ps:34}),T=v.t||'Novidade\nno ar',z=fitSz(T,120,650,.55);
+ P.layers.push(mkShape('halfo',{x:560,y:60,w:470,h:470,fill:TINTA,step:30}),mkShape('torn',{x:150,y:560,w:780,h:1130,fill:'#F8F5EF',shadow:true}),tape(660,515,14),tape(100,1630,14),
+  ...badge(60,130,400,v.k||'novo',ROSA,'#fff',-10),
+  mkShape('squiggle',{x:470,y:250,w:200,h:40,fill:TINTA,sw:10,rot:-15}),mkShape('heart',{x:690,y:540,w:90,h:80,fill:ROSA,rot:12}),mkShape('star',{x:850,y:300,w:110,h:110,fill:ROSA,stroke:TINTA,sw:6}),mkShape('sparkle',{x:60,y:640,w:90,h:90,fill:TINTA}),
+  mkText({x:215,y:720,w:650,size:z,weight:800,color:TINTA,lh:1,text:T}),
+  mkText({x:215,y:720+nl(T)*z+40,w:650,size:92,weight:400,italic:true,font:'Instrument Serif',color:ROSA,lh:1,text:v.s||'saiu agora'}),
   mkText({x:215,y:1260,w:650,size:46,weight:500,font:'Inter Tight',color:TINTA,lh:1.25,text:v.b||'Conte aqui o recado do dia em poucas linhas.'}));
  foot(P,v,1750,TINTA);P.name='Story jornal';return P}
-function sXadrez(v,red){const P=sBase(red?{t:'solid',c1:'#FFFFFF',pat:'gingham2',pc:'#C8202F',ps:90}:{t:'solid',c1:'#FFF4F8',pat:'gingham2',pc:'#F28DB8',ps:90});
- P.layers.push(mkShape('rect',{x:110,y:560,w:860,h:900,fill:'#FBF1DD',radius:44,shadow:true}),mkShape('rect',{x:110,y:520,w:860,h:80,fill:'#FFE1A8',radius:10}),
-  stk('Paperclip',{x:440,y:440,w:200,h:200,tile:null,color:GOLD,sw:2.2,shadow:false}),
-  mkShape('circle',{x:150,y:660,w:20,h:20,fill:GOLD}),
-  mkText({x:170,y:700,w:740,size:fitSz(v.t||'Aviso do dia',110,740,.55),weight:800,color:red?'#8E1522':'#7A1F4F',lh:1,text:v.t||'Aviso do dia'}),
-  mkText({x:170,y:700+nl(v.t||'Aviso do dia')*fitSz(v.t||'Aviso do dia',110,740,.55)+40,w:740,size:84,weight:400,italic:true,font:'Instrument Serif',color:ROSA,lh:1,text:v.s||'com carinho'}),
+function sXadrez(v,red){const P=sBase(red?{t:'solid',c1:'#FFFFFF',pat:'gingham2',pc:'#C8202F',ps:90}:{t:'solid',c1:'#FFF4F8',pat:'gingham2',pc:'#F28DB8',ps:90}),T=v.t||'Aviso do dia',z=fitSz(T,110,740,.55),ac=red?'#8E1522':'#7A1F4F';
+ P.layers.push(mkShape('rect',{x:110,y:560,w:860,h:900,fill:'#FBF1DD',radius:44,shadow:true}),mkShape('rect',{x:145,y:595,w:790,h:830,fill:'rgba(0,0,0,0)',stroke:ac,sw:4,dash:true,radius:28,op:.7}),
+  tape(330,510,-4,'rgba(255,225,168,.95)',420),
+  mkShape('heart',{x:800,y:1300,w:100,h:90,fill:ROSA,rot:10}),mkShape('sparkle',{x:170,y:1290,w:90,h:90,fill:ac}),mkShape('star',{x:830,y:440,w:120,h:120,fill:'#F2B84B',stroke:'#fff',sw:8,rot:12}),
+  mkText({x:170,y:700,w:740,size:z,weight:800,color:ac,lh:1,text:T}),
+  mkText({x:170,y:700+nl(T)*z+40,w:740,size:84,weight:400,italic:true,font:'Instrument Serif',color:ROSA,lh:1,text:v.s||'com carinho'}),
   mkText({x:170,y:1100,w:740,size:48,weight:500,font:'Inter Tight',color:TINTA,lh:1.25,text:v.b||'Escreva aqui o seu recado em poucas linhas.'}));
- foot(P,v,1640,red?'#8E1522':'#7A1F4F',red?'#8E1522':VIOD,'#fff');P.name=red?'Story xadrez vermelho':'Story xadrez rosa';return P}
+ foot(P,v,1640,ac,ac,'#fff');P.name=red?'Story xadrez vermelho':'Story xadrez rosa';return P}
 function sCalendario(v){const P=sBase({t:'solid',c1:'#F8D3E1'}),n=v.n||['12','13','19','20'];
- [[-30,300],[30,300]].forEach(()=>0);
  P.layers.push(mkShape('line',{x:-100,y:480,w:1300,h:6,rot:-3,fill:'#7A1F2A',sw:3}),mkShape('line',{x:-100,y:1450,w:1300,h:6,rot:-3,fill:'#7A1F2A',sw:3}),mkShape('line',{x:90,y:-100,w:6,h:2200,rot:-3,fill:'#7A1F2A',sw:3}),mkShape('line',{x:990,y:-100,w:6,h:2200,rot:-3,fill:'#7A1F2A',sw:3}),
-  mkShape('rect',{x:140,y:560,w:800,h:820,rot:-3,fill:'#6A1519'}),
-  mkText({x:190,y:600,w:520,size:70,weight:800,color:'#fff',upper:true,rot:-3,text:v.k||'Salve a data'}),mkText({x:760,y:590,w:140,size:60,weight:600,color:'#fff',align:'right',rot:-3,text:n[1]}),
-  mkText({x:190,y:760,w:700,size:96,weight:400,italic:true,font:'Instrument Serif',color:'#fff',rot:-3,lh:1.05,text:v.t||'novidade chegando\npara você'}),
-  mkText({x:190,y:1070,w:700,size:44,weight:500,font:'Inter Tight',color:'#FBE3EC',rot:-3,lh:1.25,text:v.b||'Conte aqui o que vem por aí.'}),
-  mkShape('sparkle',{x:210,y:1260,w:70,h:70,fill:'#fff'}),mkShape('heart',{x:800,y:1250,w:80,h:72,fill:'rgba(0,0,0,0)',stroke:'#fff',sw:5}),
+  mkShape('rect',{x:140,y:560,w:800,h:820,rot:-3,fill:'#6A1519'}),mkShape('rect',{x:170,y:590,w:740,h:760,rot:-3,fill:'rgba(0,0,0,0)',stroke:'rgba(255,255,255,.55)',sw:3,dash:true,radius:8}),
+  mkText({x:190,y:610,w:520,size:70,weight:800,color:'#fff',upper:true,rot:-3,text:v.k||'Salve a data'}),mkText({x:760,y:600,w:140,size:60,weight:600,color:'#fff',align:'right',rot:-3,text:n[1]}),
+  mkText({x:190,y:770,w:700,size:96,weight:400,italic:true,font:'Instrument Serif',color:'#fff',rot:-3,lh:1.05,text:v.t||'novidade chegando\npara você'}),
+  mkText({x:190,y:1090,w:700,size:44,weight:500,font:'Inter Tight',color:'#FBE3EC',rot:-3,lh:1.25,text:v.b||'Conte aqui o que vem por aí.'}),
+  mkShape('sparkle',{x:210,y:1250,w:70,h:70,fill:'#fff'}),mkShape('heart',{x:800,y:1240,w:80,h:72,fill:'#F5A3CF'}),
   mkText({x:120,y:420,w:160,size:60,weight:500,color:'#7A1F2A',text:n[0]}),mkText({x:120,y:1500,w:160,size:60,weight:500,color:'#7A1F2A',text:n[2]}),mkText({x:760,y:1480,w:160,size:60,weight:500,color:'#7A1F2A',align:'right',text:n[3]}),
-  stk('Paperclip',{x:700,y:300,w:200,h:200,tile:null,color:'#B76A3A',rot:20,shadow:false}),stk('Tag',{x:80,y:110,w:230,h:230,rot:-10,color:'#7A1F2A',tr:60}));
+  tape(660,500,18,'rgba(255,225,168,.95)',260),mkShape('star',{x:110,y:160,w:130,h:130,fill:ROSA,stroke:'#fff',sw:8,rot:-10}),mkShape('squiggle',{x:700,y:180,w:240,h:40,fill:'#7A1F2A',sw:8,rot:-6}),mkShape('sparkle',{x:880,y:1560,w:80,h:80,fill:'#7A1F2A'}));
  foot(P,v,1660,'#6A1519','#6A1519','#fff');P.name='Story calendário';return P}
-function sAmarelo(v){const P=sBase({t:'solid',c1:'#FBEF9A'});
+function sAmarelo(v){const P=sBase({t:'solid',c1:'#FBEF9A'}),T=v.t||'o que fizemos\nneste mês';
  P.layers.push(mkShape('line',{x:-100,y:560,w:1300,h:4,rot:1,fill:'#3B2A14',sw:2}),mkShape('line',{x:-100,y:1100,w:1300,h:4,rot:-1.5,fill:'#3B2A14',sw:2}),mkShape('line',{x:180,y:-100,w:4,h:2200,rot:2,fill:'#3B2A14',sw:2}),mkShape('line',{x:900,y:-100,w:4,h:2200,rot:-1,fill:'#3B2A14',sw:2}),
   mkText({x:200,y:120,w:680,size:34,weight:700,color:CHOC,align:'center',upper:true,ls:3,text:'@cavyapp'}),
   mkText({x:140,y:340,w:640,size:52,weight:600,color:CHOC,lh:1.05,rot:-4,text:v.b||'um recado curto\nem três linhas'}),
   ...foto(210,600,640,640,0),
-  stk('Camera',{x:720,y:290,w:210,h:210,rot:8,tile:'#fff',color:CHOC,tr:50}),stk('Sparkles',{x:90,y:1180,w:210,h:210,rot:-8,tile:'#fff',color:ROSA,tr:50}),
-  mkText({x:300,y:1250,w:720,size:fitSz(v.t||'o que fizemos\nneste mês',130,720,.55),weight:600,color:CHOC,align:'right',lh:.95,text:v.t||'o que fizemos\nneste mês'}),
-  mkText({x:90,y:1660,w:900,size:36,weight:800,color:'#fff',bg:CHOC,pad:24,radius:60,align:'center',text:v.cta||'clique no link da bio e conheça o Cavy Price'}));
- P.layers[P.layers.length-1].w=900;P.name='Story amarelo';return P}
-function sQuadro(v){const P=sBase({t:'solid',c1:'#1D1D22',pat:'half',pc:'rgba(255,255,255,.10)',ps:36});
- P.layers.push(stk('Camera',{x:40,y:120,w:300,h:300,rot:-8,tr:70}),stk('Megaphone',{x:640,y:110,w:340,h:340,rot:10,tr:110}),stk('Zap',{x:470,y:230,w:150,h:150,tile:null,color:'#FFD84D',sw:2.4,shadow:false,rot:-10}),
-  mkText({x:80,y:600,w:920,size:fitSz((v.t||'ATENÇÃO\nao recado').toUpperCase(),150,920,.62),weight:800,color:'#fff',upper:true,lh:.98,text:v.t||'Atenção\nao recado'}),
-  mkText({x:80,y:600+nl(v.t||'Atenção\nao recado')*fitSz((v.t||'ATENÇÃO\nao recado').toUpperCase(),150,920,.62)+50,w:920,size:96,weight:400,italic:true,font:'Instrument Serif',color:'#FFD84D',lh:1,text:v.s||'é rapidinho'}),
-  mkText({x:80,y:1250,w:880,size:50,weight:500,font:'Inter Tight',color:'#E9E6F2',lh:1.25,text:v.b||'Escreva aqui o que você quer avisar.'}),
+  mkShape('halfo',{x:700,y:240,w:300,h:300,fill:CHOC,step:22}),mkShape('star',{x:760,y:1160,w:130,h:130,fill:ROSA,stroke:'#fff',sw:8,rot:14}),mkShape('sparkle',{x:110,y:1170,w:120,h:120,fill:CHOC}),mkShape('heart',{x:130,y:520,w:80,h:72,fill:ROSA,rot:-12}),
+  mkText({x:300,y:1290,w:720,size:fitSz(T,130,720,.55),weight:600,color:CHOC,align:'right',lh:.95,text:T}),
+  ctr(P,mkText({x:0,y:1700,w:900,size:36,weight:800,color:'#fff',bg:CHOC,pad:24,radius:60,fit:true,text:v.cta||'clique no link da bio e conheça o Cavy Price'})));P.name='Story amarelo';return P}
+function sQuadro(v){const T=v.t||'Atenção\nao recado',U=T.toUpperCase(),z=fitSz(U,150,920,.62),P=sBase({t:'solid',c1:'#1D1D22',pat:'half',pc:'rgba(255,255,255,.10)',ps:36});
+ P.layers.push(mkShape('halfc',{x:480,y:-60,w:640,h:640,fill:'#FFD84D',step:34}),mkShape('halfs',{x:30,y:150,w:300,h:300,fill:ROSA,step:20}),
+  ...badge(70,420,300,v.k||'aviso','#FFD84D',TINTA,-8),mkShape('sparkle',{x:420,y:300,w:90,h:90,fill:'#fff'}),mkShape('star',{x:760,y:470,w:100,h:100,fill:ROSA,stroke:'#fff',sw:7,rot:12}),
+  mkText({x:80,y:800,w:920,size:z,weight:800,color:'#fff',upper:true,lh:.98,hs:ROSA,hsd:8,text:U}),
+  mkText({x:80,y:800+nl(T)*z+50,w:920,size:96,weight:400,italic:true,font:'Instrument Serif',color:'#FFD84D',lh:1,text:v.s||'é rapidinho'}),
+  mkText({x:80,y:1360,w:880,size:50,weight:500,font:'Inter Tight',color:'#E9E6F2',lh:1.25,text:v.b||'Escreva aqui o que você quer avisar.'}),
   mkShape('torn',{x:0,y:1560,w:1080,h:360,fill:'#DAD5CB'}));
  foot(P,v,1640,TINTA,'#fff',VIOD);P.name='Story quadro negro';return P}
-function sBege(v){const P=sBase({t:'solid',c1:'#E8DBC9',pat:'dots',pc:'rgba(120,90,60,.16)',ps:46});
- P.layers.push(mkText({x:70,y:140,w:940,size:fitSz(v.t||'Você sabe\nquanto cobrar?',150,940,.5),weight:400,font:'Instrument Serif',color:TINTA,lh:1,text:v.t||'Você sabe\nquanto cobrar?'}),
+function sBege(v){const P=sBase({t:'solid',c1:'#E8DBC9',pat:'dots',pc:'rgba(120,90,60,.16)',ps:46}),T=v.t||'Você sabe\nquanto cobrar?';
+ P.layers.push(mkText({x:70,y:140,w:940,size:fitSz(T,150,940,.5),weight:400,font:'Instrument Serif',color:TINTA,lh:1,text:T}),
   mkText({x:70,y:560,w:900,size:92,weight:400,italic:true,font:'Instrument Serif',color:ROSA,lh:1,text:v.s||'responda aqui'}),
-  mkShape('blob',{x:30,y:1000,w:520,h:620,fill:'#F4A9CB',rot:-6}),...foto(90,1060,400,460,-6),
-  stk('Megaphone',{x:560,y:1040,w:400,h:400,rot:8,tr:120}),
-  mkText({x:560,y:1480,w:420,size:44,weight:600,font:'Inter Tight',color:TINTA,lh:1.2,text:v.b||'conte a sua opinião'}),
-  mkShape('star',{x:790,y:760,w:110,h:110,fill:ROSA,stroke:'#fff',sw:8}),mkShape('sparkle',{x:150,y:800,w:80,h:80,fill:TINTA}));
+  mkShape('halfh',{x:470,y:900,w:560,h:520,fill:ROSA,step:26}),mkShape('blob',{x:30,y:1000,w:520,h:620,fill:'#F4A9CB',rot:-6}),...foto(90,1060,400,460,-6),
+  ...badge(620,1250,300,v.k||'opine','#FFD84D',TINTA,10),
+  mkText({x:560,y:1600,w:440,size:44,weight:600,font:'Inter Tight',color:TINTA,lh:1.2,align:'right',text:v.b||'conte a sua opinião'}),
+  mkShape('star',{x:790,y:760,w:110,h:110,fill:ROSA,stroke:'#fff',sw:8}),mkShape('sparkle',{x:150,y:800,w:80,h:80,fill:TINTA}),mkShape('squiggle',{x:600,y:660,w:260,h:40,fill:TINTA,sw:8,rot:-8}));
  foot(P,v,1700,TINTA);P.name='Story bege';return P}
-function sPapelaria(v){const P=sBase({t:'solid',c1:'#FFFFFF'});
- const it=[['Paperclip',40,60,190,GOLD,20],['Pin',260,40,170,'#C8202F',-15],['Star',500,70,150,'#F2B84B',10],['Tag',700,50,190,ROSA,-12],['Scissors',880,110,150,'#2AA6A6',20],['Heart',60,300,160,'#E0489E',-10],['Pencil',850,330,190,'#C8202F',30],['Bookmark',40,1500,170,VIO,-10],['Pin',260,1540,170,ROSA,20],['Sparkles',520,1500,170,'#F2B84B',0],['Paperclip',730,1520,190,'#8AA0B8',-25],['Star',900,1380,130,ROSA,15],['Scissors',60,1300,160,'#C8202F',-30]];
- it.forEach(r=>P.layers.push(mkIcon(r[0],{x:r[1],y:r[2],w:r[3],h:r[3],rot:r[5],color:r[4],sw:1.8})));
- P.layers.push(mkShape('rect',{x:120,y:560,w:840,h:780,fill:ROSAS,radius:44,rot:-2,shadow:true}),mkShape('rect',{x:350,y:520,w:380,h:80,rot:3,fill:'rgba(244,150,190,.92)',radius:4}),
-  mkText({x:180,y:680,w:720,size:fitSz(v.t||'Dica do dia',120,720,.55),weight:800,color:VIOD,lh:1,rot:-2,text:v.t||'Dica do dia'}),
-  mkText({x:180,y:680+nl(v.t||'Dica do dia')*fitSz(v.t||'Dica do dia',120,720,.55)+40,w:720,size:84,weight:400,italic:true,font:'Instrument Serif',color:ROSA,lh:1,rot:-2,text:v.s||'anote aí'}),
+function sPapelaria(v){const P=sBase({t:'solid',c1:'#FFFFFF',pat:'dots',pc:'rgba(123,79,208,.16)',ps:52}),T=v.t||'Dica do dia';
+ const it=[['sparkle',40,60,160,VIOD,0],['star',260,50,140,'#F2B84B',10],['heart',480,60,150,ROSA,-10],['burst',700,40,200,'#FFE3A3',12],['sparkle',910,150,110,ROSA,0],['circle',60,330,90,VIO,0],['squiggle',700,340,260,ROSA,-8],['star',60,1500,150,ROSA,-12],['sparkle',260,1530,130,VIOD,0],['heart',480,1500,140,VIO,10],['burst',720,1490,190,ROSA,-10],['sparkle',920,1380,110,'#F2B84B',0],['ring',100,1300,110,VIO,0]];
+ it.forEach(r=>P.layers.push(mkShape(r[0],{x:r[1],y:r[2],w:r[3],h:r[0]==='squiggle'?40:r[3],rot:r[5],fill:r[4],sw:r[0]==='squiggle'?10:12})));
+ P.layers.push(mkShape('halfo',{x:30,y:560,w:300,h:300,fill:ROSA,step:22}),mkShape('rect',{x:120,y:560,w:840,h:780,fill:ROSAS,radius:44,rot:-2,shadow:true}),mkShape('rect',{x:155,y:595,w:770,h:710,fill:'rgba(0,0,0,0)',stroke:ROSA,sw:4,dash:true,radius:28,rot:-2}),tape(350,520,3),
+  mkText({x:180,y:690,w:720,size:fitSz(T,120,720,.55),weight:800,color:VIOD,lh:1,rot:-2,text:T}),
+  mkText({x:180,y:690+nl(T)*fitSz(T,120,720,.55)+40,w:720,size:84,weight:400,italic:true,font:'Instrument Serif',color:ROSA,lh:1,rot:-2,text:v.s||'anote aí'}),
   mkText({x:180,y:1090,w:720,size:46,weight:500,font:'Inter Tight',color:TINTA,lh:1.25,rot:-2,text:v.b||'Escreva aqui a dica em poucas linhas.'}));
- foot(P,v,1690,TINTA);P.name='Story papelaria';return P}
+ foot(P,v,1690,TINTA);P.name='Story confete';return P}
 const STO=[
  {n:'Jornal',d:'Papel rasgado e megafone',f:()=>sJornal({})},{n:'Xadrez vermelho',d:'Cartão com clipe',f:()=>sXadrez({},true)},
  {n:'Xadrez rosa',d:'Cartão de recado',f:()=>sXadrez({},false)},{n:'Calendário',d:'Salve a data',f:()=>sCalendario({})},
  {n:'Amarelo com foto',d:'Foto e título grande',f:()=>sAmarelo({})},{n:'Quadro negro',d:'Aviso com megafone',f:()=>sQuadro({})},
- {n:'Bege com figurinha',d:'Pergunta e foto',f:()=>sBege({})},{n:'Papelaria',d:'Colagem de ícones',f:()=>sPapelaria({})}];
+ {n:'Bege com figurinha',d:'Pergunta e foto',f:()=>sBege({})},{n:'Confete',d:'Formas e cartão de dica',f:()=>sPapelaria({})}];
 const TPL=[
  {n:'Tela do app',d:'Celular com print e duas chamadas',f:()=>tApp({title:'Seu título aqui',bottom:'Frase de apoio'})},
  {n:'Pergunta e resposta',d:'Dor em destaque no degradê',f:()=>tPergunta({q:'Você sabe quanto sobra no fim do mês?',accent:'Descubra o custo de cada produto.'})},
@@ -1026,9 +1026,7 @@ const ELS=[
  ['Halftone','Degradê de pontos',()=>mkShape('half',{fill:ROSA,w:700,h:420,step:36})],['Halftone','Pontos radiais',()=>mkShape('halfc',{fill:VIO,w:520,h:520,step:34})],['Halftone','Pontos diagonais',()=>mkShape('halfd',{fill:TINTA,w:640,h:640,step:38})],
  ['Halftone','Coração de pontos',()=>mkShape('halfh',{fill:ROSA,w:520,h:480,step:26})],['Halftone','Estrela de pontos',()=>mkShape('halfs',{fill:VIO,w:520,h:520,step:26})],['Halftone','Círculo de pontos',()=>mkShape('halfo',{fill:ROSA,w:520,h:520,step:26})],
  ['Papelaria','Fita rosa',()=>mkShape('rect',{fill:'rgba(244,150,190,.92)',w:340,h:90,rot:-12,radius:4})],['Papelaria','Fita bege',()=>mkShape('rect',{fill:'rgba(232,205,160,.92)',w:340,h:90,rot:8,radius:4})],['Papelaria','Papel rasgado',()=>mkShape('torn',{fill:'#F8F5EF',w:700,h:520,shadow:true})],
- ['Papelaria','Megafone',()=>mkIcon('Megaphone',{w:380,h:380,color:TINTA,sw:1.6,tile:'#fff',tr:110,shadow:true})],['Papelaria','Clipe',()=>mkIcon('Paperclip',{w:220,h:220,color:'#F2B84B',sw:2.2})],['Papelaria','Pino',()=>mkIcon('Pin',{w:200,h:200,color:'#C8202F',sw:2})],
- ['Papelaria','Etiqueta',()=>mkIcon('Tag',{w:240,h:240,color:ROSA,tile:'#fff',tr:60,sw:2,shadow:true})],['Papelaria','Tesoura',()=>mkIcon('Scissors',{w:220,h:220,color:'#2AA6A6',sw:2})],['Papelaria','Câmera',()=>mkIcon('Camera',{w:300,h:300,color:TINTA,tile:'#fff',tr:70,sw:1.7,shadow:true})],
- ['Papelaria','Raio',()=>mkIcon('Zap',{w:200,h:200,color:'#FFD84D',sw:2.4})],
+ ['Papelaria','Selo novo',()=>mkShape('burst',{fill:ROSA,w:300,h:300,shadow:true})],
 ];
 const ICO_DEF='Calendar CalendarCheck Clock Check CircleCheck Wallet Banknote Tag Package ShoppingBag Store Users User Bell MessageCircle Link Smartphone TrendingUp ChartColumn Percent Calculator Receipt CreditCard Target Trophy Dumbbell Flame Zap Heart Star Sparkles Scissors Brush Cake Coffee Camera Gift Truck MapPin Mail Lock ShieldCheck Lightbulb Rocket ThumbsUp Smile Flag Medal Timer QrCode Instagram Phone Share2 Search House Settings Wand'.split(' ');
 const ALIAS={calendario:'calendar',agenda:'calendar',dinheiro:'banknote',preco:'tag',cliente:'user',clientes:'users',whatsapp:'message',mensagem:'message',estoque:'package',caixa:'wallet',lucro:'trending',relogio:'clock',hora:'clock',certo:'check',coracao:'heart',estrela:'star',celular:'smartphone',notificacao:'bell',aviso:'bell',treino:'dumbbell',academia:'dumbbell',ranking:'trophy',trofeu:'trophy',meta:'target',alvo:'target',grafico:'chart',lupa:'search',busca:'search',casa:'house',configuracao:'settings',presente:'gift',entrega:'truck',calculadora:'calculator',recibo:'receipt',cartao:'credit',cadeado:'lock',raio:'zap',fogo:'flame',localizacao:'map-pin',foto:'camera',imagem:'image',bolo:'cake',cafe:'coffee',tesoura:'scissors',pincel:'brush',brilho:'sparkles',pessoa:'user',pessoas:'users',sorriso:'smile',desconto:'percent',compras:'shopping',sacola:'shopping-bag',loja:'store',livro:'book',ideia:'lightbulb',lampada:'lightbulb',alerta:'triangle-alert',seta:'arrow',coroa:'crown',flor:'flower',musica:'music',video:'video',telefone:'phone'};
