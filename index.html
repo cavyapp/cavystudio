@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <title>Estúdio de posts Cavy</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Cdefs%3E%3ClinearGradient id=%27g%27 x1=%270%27 y1=%270%27 x2=%271%27 y2=%271%27%3E%3Cstop offset=%270%27 stop-color=%27%23E0489E%27/%3E%3Cstop offset=%271%27 stop-color=%27%237B4FD0%27/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width=%2764%27 height=%2764%27 rx=%2716%27 fill=%27url(%23g)%27/%3E%3Cpath d=%27M32 12l5.5 14.5L52 32l-14.5 5.5L32 52l-5.5-14.5L12 32l14.5-5.5z%27 fill=%27%23fff%27/%3E%3C/svg%3E">
+
 <meta name="claude:search" content="Editor visual de posts para Instagram e TikTok da marca Cavy. Monte artes em formato story, feed e quadrado com modelos, ícones, formas, fontes, fundos e celular com a tela do app; veja o post pronto e salve como imagem. Funciona sem login. Parecido com um Canva simples.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -239,14 +241,20 @@ function drawLayer(c,l){
  const w=l.w,h=l.h;
  if(l.type==='text'){
   if(l.bg){c.fillStyle=paint(c,l.bg,w,h);rr(c,0,0,w,h,l.radius);c.fill()}
-  c.shadowColor='transparent';c.font=fontStr(l);c.fillStyle=l.color;c.textBaseline='middle';c.textAlign=l.align;
+  c.shadowColor='transparent';
+  if(l.bd){c.save();c.strokeStyle=l.bd;c.lineWidth=l.bdw||3;if(l.dash)c.setLineDash([14,10]);rr(c,0,0,w,h,l.radius);c.stroke();c.restore()}
+  c.font=fontStr(l);c.fillStyle=l.color;c.textBaseline='middle';c.textAlign=l.align;
   if('letterSpacing' in c)c.letterSpacing=(l.ls||0)+'px';
-  const x=l.align==='center'?w/2:l.align==='right'?w-l.pad:l.pad;
-  info.lines.forEach((s,i)=>c.fillText(s,x,l.pad+(i+.5)*info.lh+l.size*.04));
+  const x=l.align==='center'?w/2:l.align==='right'?w-l.pad:l.pad,yy=i=>l.pad+(i+.5)*info.lh+l.size*.04;
+  if(l.stk){c.lineJoin='round';c.miterLimit=2;
+   if(l.hs){c.strokeStyle=l.hs;c.lineWidth=l.stkw||14;info.lines.forEach((s,i)=>c.strokeText(s,x+(l.hsd||8),yy(i)+(l.hsd||8)))}
+   c.strokeStyle=l.stk;c.lineWidth=l.stkw||14;info.lines.forEach((s,i)=>c.strokeText(s,x,yy(i)))}
+  else if(l.hs){c.fillStyle=l.hs;info.lines.forEach((s,i)=>c.fillText(s,x+(l.hsd||6),yy(i)+(l.hsd||6)));c.fillStyle=l.color}
+  info.lines.forEach((s,i)=>c.fillText(s,x,yy(i)));
  }else if(l.type==='shape'){
   shapePath(c,l);
-  if(l.kind==='line'||l.kind==='squiggle'||l.kind==='ring'){c.strokeStyle=paint(c,l.fill,w,h);c.lineWidth=l.sw;c.lineCap='round';c.lineJoin='round';c.stroke()}
-  else{if(l.fill){c.fillStyle=paint(c,l.fill,w,h);c.fill()}c.shadowColor='transparent';if(l.stroke){c.strokeStyle=l.stroke;c.lineWidth=l.sw;c.stroke()}}
+  if(l.kind==='line'||l.kind==='squiggle'||l.kind==='ring'){c.strokeStyle=paint(c,l.fill,w,h);c.lineWidth=l.sw;c.lineCap='round';c.lineJoin='round';if(l.dash)c.setLineDash([18,14]);c.stroke()}
+  else{if(l.fill){c.fillStyle=paint(c,l.fill,w,h);c.fill()}c.shadowColor='transparent';if(l.stroke){c.strokeStyle=l.stroke;c.lineWidth=l.sw;if(l.dash)c.setLineDash([18,12]);c.stroke()}}
  }else if(l.type==='icon'){
   if(l.tile){c.fillStyle=paint(c,l.tile,w,h);rr(c,0,0,w,h,l.tr);c.fill();c.shadowColor='transparent'}
   const s=iconSvg(l.name,l.color==='grad'?VIO:l.color,l.sw),im=s&&getImg(svgUrl(s)),pd=l.tile?w*.2:0;
@@ -288,6 +296,12 @@ function drawBg(c,P){
  if(b.t==='solid'){c.fillStyle=b.c1;c.fillRect(0,0,w,h)}
  else if(b.t==='grad'){const a=(b.ang-90)*Math.PI/180,dx=Math.cos(a),dy=Math.sin(a),L=Math.abs(w*dx)+Math.abs(h*dy);const g=c.createLinearGradient(w/2-dx*L/2,h/2-dy*L/2,w/2+dx*L/2,h/2+dy*L/2);g.addColorStop(0,b.c1);g.addColorStop(1,b.c2);c.fillStyle=g;c.fillRect(0,0,w,h)}
  else if(b.t==='img'){c.fillStyle=VIOS;c.fillRect(0,0,w,h);const im=IMGS[b.src]&&getImg(IMGS[b.src]);if(im){const k=Math.max(w/im.width,h/im.height);c.drawImage(im,(w-im.width*k)/2,(h-im.height*k)/2,im.width*k,im.height*k)}if(b.dim){c.fillStyle='rgba(28,26,46,'+b.dim+')';c.fillRect(0,0,w,h)}}
+ if(b.pat){const pc=b.pc||'rgba(255,255,255,.3)',s=b.ps||54;c.save();c.fillStyle=pc;c.strokeStyle=pc;
+  if(b.pat==='dots'){for(let y=s/2;y<h;y+=s)for(let x=s/2;x<w;x+=s){c.beginPath();c.arc(x,y,3.5,0,7);c.fill()}}
+  else if(b.pat==='grid'){c.lineWidth=2;c.beginPath();for(let x=0;x<=w;x+=s){c.moveTo(x,0);c.lineTo(x,h)}for(let y=0;y<=h;y+=s){c.moveTo(0,y);c.lineTo(w,y)}c.stroke()}
+  else if(b.pat==='rays'){const n=24,cx=w/2,cy=h/2,R=Math.hypot(w,h);for(let k=0;k<n;k+=2){const a0=k*2*Math.PI/n,a1=(k+1)*2*Math.PI/n;c.beginPath();c.moveTo(cx,cy);c.lineTo(cx+Math.cos(a0)*R,cy+Math.sin(a0)*R);c.lineTo(cx+Math.cos(a1)*R,cy+Math.sin(a1)*R);c.closePath();c.fill()}}
+  else if(b.pat==='gingham'){for(let y=0,j=0;y<h;y+=s,j++)for(let x=0,i=0;x<w;x+=s,i++){if((i+j)%2===0)c.fillRect(x,y,s,s)}}
+  c.restore()}
 }
 function drawPost(c,P){drawBg(c,P);for(const l of P.layers){if(!l.hidden)drawLayer(c,l)}}
 let rafId=0;
@@ -702,6 +716,66 @@ function tCTA(v){const P=newPost(1080,1920);P.bg={t:'grad',c1:ROSA,c2:VIO,ang:16
   ctr(P,mkText({x:0,y:1420,w:800,size:62,weight:800,color:VIOD,bg:'#FFFFFF',pad:36,radius:70,fit:true,text:v.url||'price.cavyapp.com.br'})),
   mkBrand('tile',{x:460,y:1640,w:160,h:160}));return P}
 function tBlank(){const P=newPost(1080,1920);return P}
+
+const CREME='#FFF6E8',OURO='#FFE3A3';
+function sticker(P,y,txt,o){const t=mkText(Object.assign({x:0,y,w:900,size:120,weight:800,color:ROSA,bg:'#FFFFFF',pad:22,radius:6,fit:true,lh:1,text:txt},o));ctr(P,t);if(o&&o.dx)t.x+=o.dx;return t}
+function foto(x,y,w,h,rot){return[mkShape('rect',{x,y,w,h,rot:rot||0,fill:CREME,stroke:'#FFFFFF',sw:16,radius:34,shadow:true}),mkShape('rect',{x:x+34,y:y+34,w:w-68,h:h-68,rot:rot||0,fill:'rgba(224,72,158,.10)',stroke:ROSA,sw:4,dash:true,radius:22}),mkText({x:x+40,y:y+h/2-40,w:w-80,size:46,weight:700,color:ROSA,align:'center',rot:rot||0,text:'Sua foto aqui'})]}
+function tAdesivo(v){const P=newPost(1080,1350);P.bg={t:'grad',c1:'#2A1255',c2:'#8A2E86',ang:200};
+ P.layers.push(mkShape('rect',{x:0,y:0,w:1080,h:1350,fill:'rgba(18,8,40,.28)',radius:0}),
+  mkText({x:70,y:80,w:300,size:30,weight:700,color:'#fff',ls:5,upper:true,op:.85,text:'Cavy Price'}),
+  mkText({x:340,y:74,w:400,size:40,weight:400,italic:true,font:'Instrument Serif',color:'#fff',align:'center',text:'gestão simples'}),
+  mkText({x:720,y:80,w:290,size:30,weight:700,color:'#fff',ls:5,upper:true,op:.85,align:'right',text:'@cavyapp'}),
+  mkShape('burst',{x:760,y:330,w:230,h:230,fill:OURO}),mkShape('star',{x:120,y:430,w:90,h:90,fill:'#fff'}),mkShape('star',{x:250,y:870,w:70,h:70,fill:'#fff'}),
+  sticker(P,430,v.a||'Quanto custa',{size:130,color:ROSA}),
+  sticker(P,590,v.b||'de verdade',{size:130,bg:ROSA,color:OURO,rot:-2,dx:-70}),
+  sticker(P,750,v.c||'cada produto?',{size:130,bg:VIO,color:'#fff',rot:1.5,dx:60}),
+  mkText({x:90,y:1090,w:900,size:44,weight:600,color:'#fff',align:'center',lh:1.2,text:v.sub||'o Cavy Price calcula pra você'}),
+  ctr(P,mkText({x:0,y:1190,w:900,size:38,weight:800,color:VIOD,bg:'#fff',pad:26,radius:60,fit:true,text:'clique no link da bio e conheça o Cavy Price'})));P.name='Adesivo de recorte';return P}
+function tMarca(v){const P=newPost(1080,1350);P.bg={t:'solid',c1:'#FBF9FF',pat:'dots',pc:'rgba(123,79,208,.28)',ps:52};
+ const L=[['às vezes',OURO,-30],['o que falta é',ROSAS,10],['saber o preço',VIOS,-10],['certo do seu',ROSAS,30],['trabalho!',OURO,0]];
+ L.forEach((r,i)=>{const t=mkText({x:0,y:250+i*150,w:900,size:92,weight:800,color:TINTA,bg:r[1],pad:20,radius:6,fit:true,lh:1,text:v.l?v.l[i]:r[0],bd:TINTA,bdw:3,dash:true});ctr(P,t);t.x+=r[2];P.layers.push(t)});
+ P.layers.push(mkShape('sparkle',{x:130,y:210,w:90,h:90,fill:TINTA}),mkShape('sparkle',{x:900,y:560,w:60,h:60,fill:TINTA}),mkShape('sparkle',{x:150,y:900,w:50,h:50,fill:TINTA}),
+  mkBrand('tile',{x:350,y:1110,w:90,h:90}),mkText({x:460,y:1125,w:300,size:44,weight:700,color:VIOD,text:'@cavyapp'}));P.name='Frase marcada';return P}
+function tRaios(v){const P=newPost(1080,1350);P.bg={t:'solid',c1:'#F7C6DE',pat:'rays',pc:'rgba(224,72,158,.20)'};
+ const L=v.l||['Cobrar','certo','é cuidar','de quem trabalha.'];
+ L.forEach((s,i)=>P.layers.push(mkText({x:60,y:300+i*170,w:960,size:i===1?190:140,weight:400,italic:true,font:'Instrument Serif',color:VIOD,align:'center',lh:1,text:s})));
+ P.layers.push(mkShape('star',{x:800,y:230,w:110,h:110,fill:VIOD}),mkShape('star',{x:150,y:900,w:60,h:60,fill:ROSA}),
+  mkText({x:60,y:1190,w:960,size:38,weight:600,color:VIOD,align:'center',op:.85,text:'@cavyapp'}));P.name='Frase em raios';return P}
+function tFigurinha(v){const P=newPost(1080,1350);P.bg={t:'solid',c1:'#FBE3EC',pat:'gingham',pc:'rgba(224,72,158,.22)',ps:120};
+ P.layers.push(mkText({x:60,y:110,w:960,size:130,weight:400,italic:true,font:'Instrument Serif',color:ROSA,align:'center',bg:CREME,pad:26,radius:36,lh:1,rot:-2,text:v.a||'Seu preço está justo?'}),
+  mkText({x:140,y:430,w:800,size:56,weight:700,color:'#7A1F4F',align:'center',bg:'#F3E6D3',pad:28,radius:14,lh:1.15,rot:1.5,text:v.b||'descubra no Cavy Price'}),
+  mkShape('star',{x:90,y:420,w:80,h:80,fill:'#F2B84B',stroke:'#fff',sw:8}),mkShape('star',{x:910,y:560,w:80,h:80,fill:'#F2B84B',stroke:'#fff',sw:8}),
+  ...foto(230,640,620,620,0));P.name='Figurinha com foto';return P}
+function tCarimbo(v){const P=newPost(1080,1350);P.bg={t:'solid',c1:'#D98EAF',pat:'grid',pc:'rgba(255,255,255,.14)',ps:54};
+ [90,1230].forEach(y=>[['@cavyapp',600],['@cavyapp',400]].forEach((r,i)=>P.layers.push(mkText({x:i?640:60,y,w:380,size:34,weight:i?400:800,color:'#fff',op:i?.7:1,text:'@cavyapp'}))));
+ P.layers.push(mkText({x:60,y:300,w:960,size:230,weight:400,font:'Instrument Serif',color:TINTA,align:'center',lh:1,rot:-3,stk:CREME,stkw:34,hs:TINTA,hsd:10,text:v.a||'Precificar'}),
+  ctr(P,mkText({x:0,y:610,w:700,size:50,weight:700,color:TINTA,bg:'#fff',pad:18,radius:4,fit:true,bd:TINTA,bdw:2,text:v.b||'é um ato de'})),
+  mkText({x:60,y:710,w:960,size:250,weight:400,font:'Instrument Serif',color:ROSA,align:'center',lh:1,rot:-3,stk:CREME,stkw:34,hs:TINTA,hsd:10,text:v.c||'cuidado!'}),
+  mkShape('star',{x:790,y:560,w:90,h:90,fill:'#9C1B3A'}),mkShape('star',{x:170,y:880,w:90,h:90,fill:'#9C1B3A'}));P.name='Carimbo de impacto';return P}
+function tSinal(v){const P=newPost(1080,1350);P.bg={t:'solid',c1:'#EE82B8'};
+ P.layers.push(mkBrand('word',{x:70,y:70,w:240,h:70,color:TINTA,sub:v.app||'price'}),mkText({x:600,y:90,w:410,size:38,weight:600,color:TINTA,align:'right',text:'@cavyapp'}),
+  mkText({x:40,y:210,w:1000,size:225,weight:400,font:'Instrument Serif',color:TINTA,upper:true,align:'center',lh:.92,text:v.a||'Esse é o\nmomento'}),
+  mkShape('rect',{x:520,y:760,w:500,h:440,rot:2,fill:'#fff',stroke:TINTA,sw:3,dash:true,radius:6}),
+  mkText({x:550,y:790,w:440,size:44,weight:600,color:TINTA,lh:1.2,rot:2,text:v.b||'Para você parar de chutar o preço e saber o seu lucro.'}),
+  ...foto(60,800,420,380,-5));P.name='Serifa de impacto';return P}
+function tPainel(v){const P=newPost(1080,1350);P.bg={t:'solid',c1:'#EFE9F8',pat:'grid',pc:'rgba(91,52,168,.10)',ps:60};
+ P.layers.push(mkText({x:90,y:80,w:500,size:34,weight:500,color:'#5B34A8',text:'@cavyapp'}),mkText({x:600,y:80,w:390,size:34,weight:800,color:VIOD,align:'right',text:'Dica Cavy'}),
+  mkText({x:110,y:190,w:610,size:68,weight:800,color:VIOD,lh:1,text:v.t||'Cadastre cada\nmaterial que usa'}),
+  mkShape('line',{x:730,y:205,w:150,h:20,fill:VIOD,sw:5}),mkShape('line',{x:800,y:260,w:130,h:20,rot:90,fill:VIOD,sw:5}),mkShape('circle',{x:722,y:206,w:18,h:18,fill:VIOD}),mkShape('circle',{x:855,y:313,w:18,h:18,fill:VIOD}),
+  mkShape('rect',{x:110,y:420,w:860,h:800,fill:VIOD,stroke:ROSAS,sw:4,dash:true,radius:36}),
+  mkShape('rect',{x:225,y:520,w:560,h:420,rot:-3,fill:'#fff',radius:8,shadow:true,op:.55}),
+  mkShape('rect',{x:260,y:560,w:590,h:400,fill:ROSAS,radius:36,shadow:true}),
+  mkText({x:300,y:610,w:510,size:104,weight:400,font:'Instrument Serif',color:VIOD,lh:.98,text:v.c||'Custo certo'}),
+  mkText({x:300,y:830,w:510,size:70,weight:400,italic:true,font:'Instrument Serif',color:ROSA,text:'passo a passo'}),
+  mkText({x:380,y:1040,w:540,size:52,weight:400,italic:true,font:'Instrument Serif',color:ROSAS,align:'right',lh:1.1,text:v.d||'do insumo\nao lucro real'}));P.name='Painel de dica';return P}
+function tEditorial(v){const P=newPost(1080,1350);P.bg={t:'grad',c1:'#241046',c2:'#5B34A8',ang:190};
+ P.layers.push(mkShape('rect',{x:0,y:0,w:1080,h:1350,fill:'rgba(18,8,40,.30)',radius:0}),
+  mkText({x:70,y:90,w:500,size:38,weight:600,color:'#fff',op:.9,text:'@cavyapp'}),mkText({x:560,y:90,w:450,size:38,weight:800,color:'#fff',align:'right',text:'Cavy Price'}),
+  mkText({x:60,y:300,w:960,size:230,weight:400,font:'Instrument Serif',color:'#FFF6F9',align:'center',lh:1,text:v.a||'Preço'}),
+  mkText({x:60,y:520,w:960,size:230,weight:400,italic:true,font:'Instrument Serif',color:'#F5A3CF',align:'center',lh:1,text:v.b||'justo'}),
+  mkShape('sparkle',{x:140,y:380,w:120,h:120,fill:OURO}),mkShape('sparkle',{x:820,y:340,w:150,h:150,fill:OURO}),mkShape('sparkle',{x:900,y:470,w:60,h:60,fill:OURO}),
+  ctr(P,mkText({x:0,y:960,w:860,size:46,weight:600,color:'#fff',bg:'#7A3C8E',pad:30,radius:12,align:'center',lh:1.2,bd:'#F5A3CF',bdw:3,dash:true,text:v.c||'que todo empreendedor\nprecisa conhecer'})),
+  mkShape('heart',{x:110,y:930,w:80,h:80,fill:'#F5A3CF'}),mkShape('heart',{x:880,y:1090,w:80,h:80,fill:'#F5A3CF'}));P.name='Capa editorial';return P}
 const TPL=[
  {n:'Tela do app',d:'Celular com print e duas chamadas',f:()=>tApp({title:'Seu título aqui',bottom:'Frase de apoio'})},
  {n:'Pergunta e resposta',d:'Dor em destaque no degradê',f:()=>tPergunta({q:'Você sabe quanto sobra no fim do mês?',accent:'Descubra o custo de cada produto.'})},
@@ -709,6 +783,14 @@ const TPL=[
  {n:'Antes e depois',d:'Duas colunas lado a lado',f:()=>tAntes({antes:'Caderno\nÁudios para marcar\nPreço no chute',depois:'Link de agendamento\nCliente marca sozinho\nPreço com lucro'})},
  {n:'Capa com foto',d:'Texto grande sobre sua foto',f:()=>tCapa({fmt:'story',l1:'5 passos',l2:'que eu uso pra\nfazer aquele post',hi:'de sucesso',name:'Capa com foto'})},
  {n:'Chamada para o teste',d:'Teste 7 dias grátis',f:()=>tCTA({})},
+ {n:'Adesivo de recorte',d:'Faixas coloridas sobre foto',f:()=>tAdesivo({})},
+ {n:'Frase marcada',d:'Texto com marca-texto e pontilhado',f:()=>tMarca({})},
+ {n:'Frase em raios',d:'Citação em fundo de raios',f:()=>tRaios({})},
+ {n:'Figurinha com foto',d:'Xadrez e foto com contorno',f:()=>tFigurinha({})},
+ {n:'Carimbo de impacto',d:'Letras grandes com contorno',f:()=>tCarimbo({})},
+ {n:'Serifa de impacto',d:'Título gigante e recado',f:()=>tSinal({})},
+ {n:'Painel de dica',d:'Quadro com cartão e linha',f:()=>tPainel({})},
+ {n:'Capa editorial',d:'Serifa elegante sobre foto',f:()=>tEditorial({})},
  {n:'Em branco',d:'Comece do zero',f:tBlank},
 ];
 const PAUTAS=[
@@ -857,14 +939,25 @@ function thumbLayer(cvs,l){
 function fileToData(f){return new Promise((res,rej)=>{const r=new FileReader();r.onerror=rej;r.onload=()=>{const im=new Image();im.onerror=rej;im.onload=()=>{const m=1400,k=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(f.type==='image/png'&&f.size<350000?c.toDataURL('image/png'):c.toDataURL('image/jpeg',.82))};im.src=r.result};r.readAsDataURL(f)})}
 const loadImg=src=>new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=src});
 
+
+let stkQ='brilho';
+const STKPT={brilho:'sparkles',coração:'heart',coracao:'heart',estrela:'star',flor:'flower',olhos:'eyes',dinheiro:'money',calendário:'calendar',calendario:'calendar',celular:'mobile phone',fogo:'fire',seta:'arrow',presente:'gift',check:'check mark',bolo:'cake',café:'coffee',cafe:'coffee',sol:'sun',lua:'moon',ideia:'light bulb',alerta:'warning',relógio:'clock',relogio:'clock',carrinho:'shopping cart',tesoura:'scissors',lápis:'pencil',lapis:'pencil',foto:'camera',música:'music',musica:'music',dedo:'pointing',mão:'hand',mao:'hand',palma:'clapping',aplauso:'clapping',festa:'party',confete:'confetti',coroa:'crown',diamante:'gem',trevo:'clover',cachorro:'dog',gato:'cat',unha:'nail',cabelo:'hair',batom:'lipstick',halter:'weight',fita:'ribbon',grampo:'paperclip',pin:'pushpin'};
+async function stkSearch(){
+ const box=$('#stkRes');if(!box)return;const q=(stkQ||'').trim().toLowerCase();if(!q){box.innerHTML='';return}
+ const en=STKPT[q]||q;box.innerHTML='<p class="hint">Buscando...</p>';
+ try{const r=await fetch('https://api.iconify.design/search?query='+encodeURIComponent(en)+'&prefixes=fluent-emoji-flat,noto,fxemoji&limit=60');const j=await r.json();
+  if($('#stkRes')!==box)return;
+  box.innerHTML=j.icons&&j.icons.length?j.icons.map(n=>{const[p,i]=n.split(':');return'<button class="cell" data-act="stkAdd" data-p="'+p+'" data-i="'+i+'" aria-label="'+esc(i)+'" style="padding:6px"><img loading="lazy" src="https://api.iconify.design/'+p+'/'+i+'.svg" alt="" style="width:100%;aspect-ratio:1"></button>'}).join(''):'<p class="hint">Nada encontrado. Tente em inglês.</p>'
+ }catch(e){box.innerHTML='<p class="hint">Sem conexão com o banco de figurinhas.</p>'}
+}
 /* ===== Painel esquerdo ===== */
 const LIB=[];/* prints prontos: {id,n,app,src} */
 let calM=null,calSel=null;
 const pad2=n=>String(n).padStart(2,'0'),isoL=x=>x.getFullYear()+'-'+pad2(x.getMonth()+1)+'-'+pad2(x.getDate());
 const MESES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'],WD=['dom','seg','ter','qua','qui','sex','sáb'];
-const PHRE=/Seu título aqui|Seu texto aqui|Frase de apoio|dica curta|Texto pequeno|Sua tela/;
+const PHRE=/Sua foto aqui|Seu título aqui|Seu texto aqui|Frase de apoio|dica curta|Texto pequeno|Sua tela/;
 function incompl(){const m=[];let ph=0;const tx=[];DECK[DI]=S;DECK.forEach(P=>{P.layers.forEach(l=>{if(l.hidden)return;if(l.type==='phone'&&!(l.shot&&IMGS[l.shot]))ph++;if(l.type==='text'&&PHRE.test(l.text))tx.push(l.text.replace(/\s+/g,' ').slice(0,28))})});if(ph)m.push(ph>1?'há '+ph+' celulares sem print do app':'o celular está sem o print do app');if(tx.length)m.push('há texto de exemplo ('+tx.slice(0,2).map(t=>'"'+t+'"').join(', ')+')');return m}
-const TABS=[['tpl','Modelos','LayoutTemplate'],['ref','Referência','WandSparkles'],['pau','Pautas','Lightbulb'],['txt','Texto','Type'],['el','Elementos','Shapes'],['ico','Ícones','Smile'],['fnt','Fontes','ALargeSmall'],['img','Imagens','Image'],['bg','Fundo','PaintBucket'],['cal','Calendário','CalendarDays'],['sav','Meus posts','Bookmark']];
+const TABS=[['tpl','Modelos','LayoutTemplate'],['ref','Referência','WandSparkles'],['pau','Pautas','Lightbulb'],['txt','Texto','Type'],['el','Elementos','Shapes'],['stk','Figurinhas','Sticker'],['ico','Ícones','Smile'],['fnt','Fontes','ALargeSmall'],['img','Imagens','Image'],['bg','Fundo','PaintBucket'],['cal','Calendário','CalendarDays'],['sav','Meus posts','Bookmark']];
 const BGS=[['Lilás suave','#E6D8F8','#F8EDF6',160],['Rosa e violeta',ROSA,VIO,150],['Violeta',VIO,VIOD,160],['Tinta',TINTA,'#3A2F63',160],['Rosa suave','#FBE3F1','#F6F3FC',170],['Branco','#FFFFFF','#F6F3FC',180],['Pôr do sol',ROSA,'#FFB36B',150],['Menta','#CFF5E3','#F6F3FC',170]];
 function renderTabs(){$('#tabs').innerHTML=TABS.map(([k,n,i])=>'<button class="tab" role="tab" aria-selected="'+(k===curTab)+'" data-act="tab" data-k="'+k+'">'+UI(i,20)+'<span>'+n+'</span></button>').join('')}
 function renderPanel(){
@@ -884,6 +977,8 @@ function renderPanel(){
   h=Object.entries(groups).map(([g,a])=>'<div class="sec"><h3>'+g+'</h3><div class="grid">'+a.map(([e,i])=>'<button class="cell" data-act="addEl" data-i="'+i+'"><canvas data-el="'+i+'" width="120" height="90"></canvas>'+esc(e[1])+'</button>').join('')+'</div></div>').join('');
  }else if(curTab==='ico'){
   h='<h3>Ícones</h3><input type="search" id="iq" placeholder="Buscar: calendário, dinheiro, check, heart..." value="'+esc(iconQ)+'" aria-label="Buscar ícone"><div id="icoRes" style="margin-top:10px">'+iconResults().html+'</div><p class="hint">Biblioteca Lucide, mais de mil ícones. A busca entende português e inglês.</p>';
+ }else if(curTab==='stk'){
+  h='<h3>Figurinhas</h3><input type="search" id="sq" placeholder="Buscar: estrela, coração, flor, olhos..." value="'+esc(stkQ)+'" aria-label="Buscar figurinha"><div class="chips" style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0">'+['brilho','coração','estrela','flor','olhos','dinheiro','calendário','celular','fogo','seta','presente','check'].map(w=>'<button class="btn sm" data-act="stkQ" data-q="'+w+'">'+w+'</button>').join('')+'</div><div id="stkRes" class="grid g3"></div><p class="hint">Figurinhas coloridas de bancos gratuitos com licença MIT e Apache, livres para uso comercial e sem crédito. Vêm da internet na hora.</p>';
  }else if(curTab==='fnt'){
   const t=selLayer();h='<h3>Fontes</h3><p class="hint">'+(t&&t.type==='text'?'Toque para trocar a fonte do texto selecionado.':'Toque para criar um texto com a fonte.')+'</p>'+FONTS.map(f=>'<button class="fontrow" data-act="font" data-f="'+f+'" style="font-family:\''+f+'\',sans-serif">'+f+'<small>Aa 123</small></button>').join('');
  }else if(curTab==='img'){
@@ -916,6 +1011,7 @@ function renderPanel(){
  if(curTab==='el')p.querySelectorAll('canvas[data-el]').forEach(c=>thumbLayer(c,ELS[+c.dataset.el][2]()));
  const imp=$('#impf');if(imp)imp.onchange=async()=>{const f=imp.files[0];imp.value='';if(f)await impAll(f)};
  const rf=$('#rfile');if(rf)rf.onchange=async()=>{const f=rf.files[0];rf.value='';if(f)await refAnalyze(f)};
+ const sq=$('#sq');if(sq){sq.oninput=()=>{stkQ=sq.value;clearTimeout(window.__st);window.__st=setTimeout(stkSearch,350)};stkSearch()}
  const iq=$('#iq');if(iq)iq.oninput=()=>{iconQ=iq.value;iconMax=90;$('#icoRes').innerHTML=iconResults().html};
  const fi=$('#file');if(fi)fi.onchange=async()=>{for(const f of fi.files){try{const d=await fileToData(f);IMGS['i'+Date.now()+Math.floor(Math.random()*999)]=d}catch(e){toast('Não consegui abrir '+f.name)}}fi.value='';save();renderPanel()};
 }
@@ -950,6 +1046,8 @@ Object.assign(ACT,{
  addIcon(b){addLayer(mkIcon(b.dataset.n))},
  moreIcons(){iconMax+=90;$('#icoRes').innerHTML=iconResults().html},
  font(b){const l=selLayer();if(l&&l.type==='text'){l.font=b.dataset.f;commit();draw();renderProps()}else addLayer(mkText({text:'Seu texto aqui',w:900,font:b.dataset.f}))},
+ async stkQ(b){stkQ=b.dataset.q;const s=$('#sq');if(s)s.value=stkQ;stkSearch()},
+ async stkAdd(b){try{let t=await (await fetch('https://api.iconify.design/'+b.dataset.p+'/'+b.dataset.i+'.svg')).text();t=t.replace(/width="1em"/,'width="512"').replace(/height="1em"/,'height="512"');const L=mkImage('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(t),{w:360,h:360,fit:'contain',radius:0});ctr(S,L);addLayer(L)}catch(e){toast('Não consegui baixar a figurinha. Verifique a internet.')}},
  async imgAdd(b){const src=IMGS[b.dataset.id],im=await loadImg(src);if(!im)return;const w=680;addLayer(mkImage(b.dataset.id,{w,h:Math.round(w*im.height/im.width),radius:40}))},
  imgBg(b){S.bg={t:'img',src:b.dataset.id,dim:0};commit();draw();renderPanel()},
  imgDel(b){delete IMGS[b.dataset.id];for(const l of S.layers){if(l.src===b.dataset.id)l.hidden=true;if(l.shot===b.dataset.id)l.shot=null}if(S.bg.src===b.dataset.id)S.bg={t:'solid',c1:'#FFFFFF'};save();draw();renderPanel();renderProps()},
