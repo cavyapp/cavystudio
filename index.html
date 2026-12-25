@@ -240,6 +240,7 @@ function shapePath(c,l){
   case'heart':c.moveTo(cx,h*.95);c.bezierCurveTo(-w*.1,h*.55,w*.05,-h*.05,cx,h*.28);c.bezierCurveTo(w*.95,-h*.05,w*1.1,h*.55,cx,h*.95);c.closePath();break;
   case'blob':c.moveTo(w*.5,0);c.bezierCurveTo(w*.85,-.02*h,w*1.02,h*.3,w*.96,h*.55);c.bezierCurveTo(w*.9,h*.85,w*.62,h*1.02,w*.38,h*.96);c.bezierCurveTo(w*.1,h*.9,-.02*w,h*.62,w*.04,h*.36);c.bezierCurveTo(w*.1,h*.1,w*.25,.02*h,w*.5,0);c.closePath();break;
   case'squiggle':{const n=Math.max(3,Math.round(w/70)),sw=w/n;c.moveTo(0,cy);for(let i=0;i<n;i++){c.quadraticCurveTo(sw*i+sw/4,i%2?cy+h/2:cy-h/2,sw*i+sw/2,cy);c.quadraticCurveTo(sw*i+sw*3/4,i%2?cy-h/2:cy+h/2,sw*(i+1),cy)}break}
+  case'torn':{const r=i=>{const x=Math.sin(i*127.1+w*.37)*43758.5453;return x-Math.floor(x)},n=Math.max(8,Math.round(w/16)),m=Math.max(8,Math.round(h/16));c.moveTo(0,r(0)*14);for(let i=1;i<=n;i++)c.lineTo(w*i/n,r(i)*14);for(let j=1;j<=m;j++)c.lineTo(w-r(100+j)*14,h*j/m);for(let i=n;i>=0;i--)c.lineTo(w*i/n,h-r(200+i)*14);for(let j=m;j>=0;j--)c.lineTo(r(300+j)*14,h*j/m);c.closePath();break}
   case'line':c.moveTo(0,cy);c.lineTo(w,cy);break;
  }
 }
@@ -311,6 +312,7 @@ function drawBg(c,P){
   else if(b.pat==='grid'){c.lineWidth=2;c.beginPath();for(let x=0;x<=w;x+=s){c.moveTo(x,0);c.lineTo(x,h)}for(let y=0;y<=h;y+=s){c.moveTo(0,y);c.lineTo(w,y)}c.stroke()}
   else if(b.pat==='rays'){const n=24,cx=w/2,cy=h/2,R=Math.hypot(w,h);for(let k=0;k<n;k+=2){const a0=k*2*Math.PI/n,a1=(k+1)*2*Math.PI/n;c.beginPath();c.moveTo(cx,cy);c.lineTo(cx+Math.cos(a0)*R,cy+Math.sin(a0)*R);c.lineTo(cx+Math.cos(a1)*R,cy+Math.sin(a1)*R);c.closePath();c.fill()}}
   else if(b.pat==='half'){const st=s;for(let j=0;j*st*.5<h+st;j++){const y=j*st*.5;for(let x=(j%2?st/2:0);x<w+st;x+=st){const t=Math.max(0,1-y/h*1.15);const r=t*st*.5*.8;if(r>.8){c.beginPath();c.arc(x,y,r,0,7);c.fill()}}}}
+  else if(b.pat==='gingham2'){c.globalAlpha=.5;for(let x=0,i=0;x<w;x+=s,i++)if(i%2===0)c.fillRect(x,0,s,h);for(let y=0,j=0;y<h;y+=s,j++)if(j%2===0)c.fillRect(0,y,w,s);c.globalAlpha=1}
   else if(b.pat==='gingham'){for(let y=0,j=0;y<h;y+=s,j++)for(let x=0,i=0;x<w;x+=s,i++){if((i+j)%2===0)c.fillRect(x,y,s,s)}}
   c.restore()}
 }
@@ -791,6 +793,79 @@ function tEditorial(v){const P=newPost(1080,1350);P.bg={t:'grad',c1:'#241046',c2
   mkShape('sparkle',{x:140,y:380,w:120,h:120,fill:OURO}),mkShape('sparkle',{x:820,y:340,w:150,h:150,fill:OURO}),mkShape('sparkle',{x:900,y:470,w:60,h:60,fill:OURO}),
   ctr(P,mkText({x:0,y:960,w:860,size:46,weight:600,color:'#fff',bg:'#7A3C8E',pad:30,radius:12,align:'center',lh:1.2,bd:'#F5A3CF',bdw:3,dash:true,text:v.c||'que todo empreendedor\nprecisa conhecer'})),
   mkShape('heart',{x:110,y:930,w:80,h:80,fill:'#F5A3CF'}),mkShape('heart',{x:880,y:1090,w:80,h:80,fill:'#F5A3CF'}));P.name='Capa editorial';return P}
+
+/* ===== Stories ===== */
+const GOLD='#F2B84B',CHOC='#6B2B1A';
+const nl=s=>String(s).split('\n').length;
+function sBase(bg){const P=newPost(1080,1920);P.bg=bg;return P}
+function foot(P,v,y,fg,pillBg,pillFg){const t=mkText({x:0,y,w:900,size:36,weight:800,color:pillFg||VIOD,bg:pillBg||'#fff',pad:24,radius:60,fit:true,text:v.cta||('clique no link da bio e conheça o Cavy '+(v.app==='training'?'Training':'Price'))});ctr(P,t);P.layers.push(t);P.layers.push(mkText({x:60,y:y+110,w:960,size:34,weight:700,color:fg||TINTA,align:'center',op:.8,text:'@cavyapp'}))}
+function stk(name,o){return mkIcon(name,Object.assign({w:300,h:300,color:TINTA,sw:1.7,tile:'#fff',tr:90,shadow:true},o))}
+function sJornal(v){const P=sBase({t:'solid',c1:'#D4CEC4',pat:'half',pc:'rgba(40,40,40,.15)',ps:34});
+ P.layers.push(mkShape('torn',{x:150,y:560,w:780,h:1130,fill:'#F8F5EF',shadow:true}),
+  mkShape('rect',{x:660,y:515,w:300,h:90,rot:14,fill:'rgba(244,150,190,.92)',radius:4}),mkShape('rect',{x:100,y:1630,w:300,h:90,rot:14,fill:'rgba(244,150,190,.92)',radius:4}),
+  stk('Megaphone',{x:50,y:130,w:430,h:430,rot:-12,tr:130}),
+  mkShape('line',{x:520,y:190,w:150,h:12,rot:-20,fill:TINTA,sw:12}),mkShape('line',{x:540,y:260,w:150,h:12,rot:5,fill:TINTA,sw:12}),mkShape('line',{x:520,y:330,w:130,h:12,rot:25,fill:TINTA,sw:12}),
+  mkShape('heart',{x:700,y:150,w:100,h:90,fill:ROSA}),mkShape('star',{x:840,y:290,w:110,h:110,fill:ROSA,stroke:TINTA,sw:6}),mkShape('star',{x:60,y:860,w:100,h:100,fill:'rgba(0,0,0,0)',stroke:TINTA,sw:6}),
+  mkText({x:215,y:720,w:650,size:fitSz(v.t||'Novidade\nno ar',120,650,.55),weight:800,color:TINTA,lh:1,text:v.t||'Novidade\nno ar'}),
+  mkText({x:215,y:720+nl(v.t||'Novidade\nno ar')*fitSz(v.t||'Novidade\nno ar',120,650,.55)+40,w:650,size:92,weight:400,italic:true,font:'Instrument Serif',color:ROSA,lh:1,text:v.s||'saiu agora'}),
+  mkText({x:215,y:1260,w:650,size:46,weight:500,font:'Inter Tight',color:TINTA,lh:1.25,text:v.b||'Conte aqui o recado do dia em poucas linhas.'}));
+ foot(P,v,1750,TINTA);P.name='Story jornal';return P}
+function sXadrez(v,red){const P=sBase(red?{t:'solid',c1:'#FFFFFF',pat:'gingham2',pc:'#C8202F',ps:90}:{t:'solid',c1:'#FFF4F8',pat:'gingham2',pc:'#F28DB8',ps:90});
+ P.layers.push(mkShape('rect',{x:110,y:560,w:860,h:900,fill:'#FBF1DD',radius:44,shadow:true}),mkShape('rect',{x:110,y:520,w:860,h:80,fill:'#FFE1A8',radius:10}),
+  stk('Paperclip',{x:440,y:440,w:200,h:200,tile:null,color:GOLD,sw:2.2,shadow:false}),
+  mkShape('circle',{x:150,y:660,w:20,h:20,fill:GOLD}),
+  mkText({x:170,y:700,w:740,size:fitSz(v.t||'Aviso do dia',110,740,.55),weight:800,color:red?'#8E1522':'#7A1F4F',lh:1,text:v.t||'Aviso do dia'}),
+  mkText({x:170,y:700+nl(v.t||'Aviso do dia')*fitSz(v.t||'Aviso do dia',110,740,.55)+40,w:740,size:84,weight:400,italic:true,font:'Instrument Serif',color:ROSA,lh:1,text:v.s||'com carinho'}),
+  mkText({x:170,y:1100,w:740,size:48,weight:500,font:'Inter Tight',color:TINTA,lh:1.25,text:v.b||'Escreva aqui o seu recado em poucas linhas.'}));
+ foot(P,v,1640,red?'#8E1522':'#7A1F4F',red?'#8E1522':VIOD,'#fff');P.name=red?'Story xadrez vermelho':'Story xadrez rosa';return P}
+function sCalendario(v){const P=sBase({t:'solid',c1:'#F8D3E1'}),n=v.n||['12','13','19','20'];
+ [[-30,300],[30,300]].forEach(()=>0);
+ P.layers.push(mkShape('line',{x:-100,y:480,w:1300,h:6,rot:-3,fill:'#7A1F2A',sw:3}),mkShape('line',{x:-100,y:1450,w:1300,h:6,rot:-3,fill:'#7A1F2A',sw:3}),mkShape('line',{x:90,y:-100,w:6,h:2200,rot:-3,fill:'#7A1F2A',sw:3}),mkShape('line',{x:990,y:-100,w:6,h:2200,rot:-3,fill:'#7A1F2A',sw:3}),
+  mkShape('rect',{x:140,y:560,w:800,h:820,rot:-3,fill:'#6A1519'}),
+  mkText({x:190,y:600,w:520,size:70,weight:800,color:'#fff',upper:true,rot:-3,text:v.k||'Salve a data'}),mkText({x:760,y:590,w:140,size:60,weight:600,color:'#fff',align:'right',rot:-3,text:n[1]}),
+  mkText({x:190,y:760,w:700,size:96,weight:400,italic:true,font:'Instrument Serif',color:'#fff',rot:-3,lh:1.05,text:v.t||'novidade chegando\npara você'}),
+  mkText({x:190,y:1070,w:700,size:44,weight:500,font:'Inter Tight',color:'#FBE3EC',rot:-3,lh:1.25,text:v.b||'Conte aqui o que vem por aí.'}),
+  mkShape('sparkle',{x:210,y:1260,w:70,h:70,fill:'#fff'}),mkShape('heart',{x:800,y:1250,w:80,h:72,fill:'rgba(0,0,0,0)',stroke:'#fff',sw:5}),
+  mkText({x:120,y:420,w:160,size:60,weight:500,color:'#7A1F2A',text:n[0]}),mkText({x:120,y:1500,w:160,size:60,weight:500,color:'#7A1F2A',text:n[2]}),mkText({x:760,y:1480,w:160,size:60,weight:500,color:'#7A1F2A',align:'right',text:n[3]}),
+  stk('Paperclip',{x:700,y:300,w:200,h:200,tile:null,color:'#B76A3A',rot:20,shadow:false}),stk('Tag',{x:80,y:110,w:230,h:230,rot:-10,color:'#7A1F2A',tr:60}));
+ foot(P,v,1660,'#6A1519','#6A1519','#fff');P.name='Story calendário';return P}
+function sAmarelo(v){const P=sBase({t:'solid',c1:'#FBEF9A'});
+ P.layers.push(mkShape('line',{x:-100,y:560,w:1300,h:4,rot:1,fill:'#3B2A14',sw:2}),mkShape('line',{x:-100,y:1100,w:1300,h:4,rot:-1.5,fill:'#3B2A14',sw:2}),mkShape('line',{x:180,y:-100,w:4,h:2200,rot:2,fill:'#3B2A14',sw:2}),mkShape('line',{x:900,y:-100,w:4,h:2200,rot:-1,fill:'#3B2A14',sw:2}),
+  mkText({x:200,y:120,w:680,size:34,weight:700,color:CHOC,align:'center',upper:true,ls:3,text:'@cavyapp'}),
+  mkText({x:140,y:340,w:640,size:52,weight:600,color:CHOC,lh:1.05,rot:-4,text:v.b||'um recado curto\nem três linhas'}),
+  ...foto(210,600,640,640,0),
+  stk('Camera',{x:720,y:290,w:210,h:210,rot:8,tile:'#fff',color:CHOC,tr:50}),stk('Sparkles',{x:90,y:1180,w:210,h:210,rot:-8,tile:'#fff',color:ROSA,tr:50}),
+  mkText({x:300,y:1250,w:720,size:fitSz(v.t||'o que fizemos\nneste mês',130,720,.55),weight:600,color:CHOC,align:'right',lh:.95,text:v.t||'o que fizemos\nneste mês'}),
+  mkText({x:90,y:1660,w:900,size:36,weight:800,color:'#fff',bg:CHOC,pad:24,radius:60,align:'center',text:v.cta||'clique no link da bio e conheça o Cavy Price'}));
+ P.layers[P.layers.length-1].w=900;P.name='Story amarelo';return P}
+function sQuadro(v){const P=sBase({t:'solid',c1:'#1D1D22',pat:'half',pc:'rgba(255,255,255,.10)',ps:36});
+ P.layers.push(stk('Camera',{x:40,y:120,w:300,h:300,rot:-8,tr:70}),stk('Megaphone',{x:640,y:110,w:340,h:340,rot:10,tr:110}),stk('Zap',{x:470,y:230,w:150,h:150,tile:null,color:'#FFD84D',sw:2.4,shadow:false,rot:-10}),
+  mkText({x:80,y:600,w:920,size:fitSz((v.t||'ATENÇÃO\nao recado').toUpperCase(),150,920,.62),weight:800,color:'#fff',upper:true,lh:.98,text:v.t||'Atenção\nao recado'}),
+  mkText({x:80,y:600+nl(v.t||'Atenção\nao recado')*fitSz((v.t||'ATENÇÃO\nao recado').toUpperCase(),150,920,.62)+50,w:920,size:96,weight:400,italic:true,font:'Instrument Serif',color:'#FFD84D',lh:1,text:v.s||'é rapidinho'}),
+  mkText({x:80,y:1250,w:880,size:50,weight:500,font:'Inter Tight',color:'#E9E6F2',lh:1.25,text:v.b||'Escreva aqui o que você quer avisar.'}),
+  mkShape('torn',{x:0,y:1560,w:1080,h:360,fill:'#DAD5CB'}));
+ foot(P,v,1640,TINTA,'#fff',VIOD);P.name='Story quadro negro';return P}
+function sBege(v){const P=sBase({t:'solid',c1:'#E8DBC9',pat:'dots',pc:'rgba(120,90,60,.16)',ps:46});
+ P.layers.push(mkText({x:70,y:140,w:940,size:fitSz(v.t||'Você sabe\nquanto cobrar?',150,940,.5),weight:400,font:'Instrument Serif',color:TINTA,lh:1,text:v.t||'Você sabe\nquanto cobrar?'}),
+  mkText({x:70,y:560,w:900,size:92,weight:400,italic:true,font:'Instrument Serif',color:ROSA,lh:1,text:v.s||'responda aqui'}),
+  mkShape('blob',{x:30,y:1000,w:520,h:620,fill:'#F4A9CB',rot:-6}),...foto(90,1060,400,460,-6),
+  stk('Megaphone',{x:560,y:1040,w:400,h:400,rot:8,tr:120}),
+  mkText({x:560,y:1480,w:420,size:44,weight:600,font:'Inter Tight',color:TINTA,lh:1.2,text:v.b||'conte a sua opinião'}),
+  mkShape('star',{x:790,y:760,w:110,h:110,fill:ROSA,stroke:'#fff',sw:8}),mkShape('sparkle',{x:150,y:800,w:80,h:80,fill:TINTA}));
+ foot(P,v,1700,TINTA);P.name='Story bege';return P}
+function sPapelaria(v){const P=sBase({t:'solid',c1:'#FFFFFF'});
+ const it=[['Paperclip',40,60,190,GOLD,20],['Pin',260,40,170,'#C8202F',-15],['Star',500,70,150,'#F2B84B',10],['Tag',700,50,190,ROSA,-12],['Scissors',880,110,150,'#2AA6A6',20],['Heart',60,300,160,'#E0489E',-10],['Pencil',850,330,190,'#C8202F',30],['Bookmark',40,1500,170,VIO,-10],['Pin',260,1540,170,ROSA,20],['Sparkles',520,1500,170,'#F2B84B',0],['Paperclip',730,1520,190,'#8AA0B8',-25],['Star',900,1380,130,ROSA,15],['Scissors',60,1300,160,'#C8202F',-30]];
+ it.forEach(r=>P.layers.push(mkIcon(r[0],{x:r[1],y:r[2],w:r[3],h:r[3],rot:r[5],color:r[4],sw:1.8})));
+ P.layers.push(mkShape('rect',{x:120,y:560,w:840,h:780,fill:ROSAS,radius:44,rot:-2,shadow:true}),mkShape('rect',{x:350,y:520,w:380,h:80,rot:3,fill:'rgba(244,150,190,.92)',radius:4}),
+  mkText({x:180,y:680,w:720,size:fitSz(v.t||'Dica do dia',120,720,.55),weight:800,color:VIOD,lh:1,rot:-2,text:v.t||'Dica do dia'}),
+  mkText({x:180,y:680+nl(v.t||'Dica do dia')*fitSz(v.t||'Dica do dia',120,720,.55)+40,w:720,size:84,weight:400,italic:true,font:'Instrument Serif',color:ROSA,lh:1,rot:-2,text:v.s||'anote aí'}),
+  mkText({x:180,y:1090,w:720,size:46,weight:500,font:'Inter Tight',color:TINTA,lh:1.25,rot:-2,text:v.b||'Escreva aqui a dica em poucas linhas.'}));
+ foot(P,v,1690,TINTA);P.name='Story papelaria';return P}
+const STO=[
+ {n:'Jornal',d:'Papel rasgado e megafone',f:()=>sJornal({})},{n:'Xadrez vermelho',d:'Cartão com clipe',f:()=>sXadrez({},true)},
+ {n:'Xadrez rosa',d:'Cartão de recado',f:()=>sXadrez({},false)},{n:'Calendário',d:'Salve a data',f:()=>sCalendario({})},
+ {n:'Amarelo com foto',d:'Foto e título grande',f:()=>sAmarelo({})},{n:'Quadro negro',d:'Aviso com megafone',f:()=>sQuadro({})},
+ {n:'Bege com figurinha',d:'Pergunta e foto',f:()=>sBege({})},{n:'Papelaria',d:'Colagem de ícones',f:()=>sPapelaria({})}];
 const TPL=[
  {n:'Tela do app',d:'Celular com print e duas chamadas',f:()=>tApp({title:'Seu título aqui',bottom:'Frase de apoio'})},
  {n:'Pergunta e resposta',d:'Dor em destaque no degradê',f:()=>tPergunta({q:'Você sabe quanto sobra no fim do mês?',accent:'Descubra o custo de cada produto.'})},
@@ -809,6 +884,15 @@ const TPL=[
  {n:'Em branco',d:'Comece do zero',f:tBlank},
 ];
 const PAUTAS=[
+ {app:"Price",t:"Story: novidade no ar",q:"Stories",tpl:"sjornal",v:{"t":"Agenda\nonline","s":"sem áudios","b":"Seu cliente escolhe o serviço, o dia e o horário pelo link.","name":"Story agenda online"},l:"Agenda online sem áudios.\n\nSeu cliente escolhe o serviço, o dia e o horário pelo link.\n\nclique no link da bio e conheça o Cavy Price"},
+ {app:"Price",t:"Story: aviso de preço",q:"Stories",tpl:"sxadrezv",v:{"t":"Preço certo","s":"sem chute","b":"Cadastre os materiais e veja o custo de cada serviço.","name":"Story preço certo"},l:"Preço certo, sem chute.\n\nCadastre os materiais e veja o custo de cada serviço.\n\nclique no link da bio e conheça o Cavy Price"},
+ {app:"Price",t:"Story: lucro real",q:"Stories",tpl:"sxadrezr",v:{"t":"Quanto sobra\nno fim do mês?","s":"descubra","b":"O Cavy Price mostra o lucro real de cada serviço.","name":"Story lucro real"},l:"Quanto sobra no fim do mês?\n\nO Cavy Price mostra o lucro real de cada serviço.\n\nclique no link da bio e conheça o Cavy Price"},
+ {app:"Price",t:"Story: salve a data do MEI",q:"Stories",tpl:"scal",v:{"k":"Salve a data","t":"MEI em 2027:\nteto sobe para\nR$ 110 mil","b":"Confira as regras antes de planejar o ano.","name":"Story MEI 2027"},l:"MEI em 2027: o teto sobe para R$ 110 mil.\n\nConfira as regras antes de planejar o ano.\n\nclique no link da bio e conheça o Cavy Price"},
+ {app:"Price",t:"Story: bastidores do mês",q:"Stories",tpl:"samarelo",v:{"b":"mais um mês\nde trabalho\nbem cobrado","t":"o que fizemos\nem dezembro","name":"Story bastidores"},l:"O que fizemos em dezembro.\n\nMais um mês de trabalho bem cobrado.\n\nclique no link da bio e conheça o Cavy Price"},
+ {app:"Training",t:"Story: aviso para alunos",q:"Stories",tpl:"squadro",v:{"t":"Treino\nde janeiro","s":"já está no app","b":"Abra o Cavy Training e veja a ficha da semana.","app":"training","name":"Story treino de janeiro"},l:"Treino de janeiro já está no app.\n\nAbra o Cavy Training e veja a ficha da semana.\n\nclique no link da bio e conheça o Cavy Training"},
+ {app:"Training",t:"Story: pergunta para alunos",q:"Stories",tpl:"sbege",v:{"t":"Qual foi o seu\nmelhor treino?","s":"conta pra gente","b":"responda aqui","app":"training","name":"Story pergunta alunos"},l:"Qual foi o seu melhor treino do mês?\n\nConta pra gente.\n\nclique no link da bio e conheça o Cavy Training"},
+ {app:"Training",t:"Story: dica rápida",q:"Stories",tpl:"spapel",v:{"t":"Comece\ndevagar","s":"anote aí","b":"Aumente carga e volume aos poucos, sem pressa de resultado.","app":"training","name":"Story dica comece devagar"},l:"Comece devagar.\n\nAumente carga e volume aos poucos, sem pressa de resultado.\n\nclique no link da bio e conheça o Cavy Training"},
+
  {app:"Price",t:"Preço justo: foto do seu trabalho (Feed)",q:"Estilos novos",tpl:"figurinha",v:{"a":"Seu preço está justo?","b":"descubra no Cavy Price","name":"Figurinha preço justo"},l:"Seu preço está justo?\n\nO Cavy Price calcula o custo de cada serviço e mostra o lucro real. Teste 7 dias grátis.\n\nclique no link da bio e conheça o Cavy Price"},
  {app:"Price",t:"Quanto custa de verdade (Feed)",q:"Estilos novos",tpl:"adesivo",v:{"name":"Adesivo quanto custa"},l:"Você sabe quanto custa de verdade cada produto?\n\nO Cavy Price faz a conta por você: materiais, tempo e margem.\n\nclique no link da bio e conheça o Cavy Price"},
  {app:"Price",t:"Precificar é cuidado (Feed)",q:"Estilos novos",tpl:"carimbo",v:{"name":"Carimbo precificar"},l:"Precificar é um ato de cuidado.\n\nCom o preço certo, o seu trabalho se sustenta e você respira.\n\nclique no link da bio e conheça o Cavy Price"},
@@ -907,7 +991,12 @@ function buildFrom(p,style,info){
  P.name=p.t;P.caption=p.l;P.pk=p.t;return P;
 }
 
-const TKEY={adesivo:sw(tAdesivo),marca:sw(tMarca),raios:sw(tRaios),figurinha:sw(tFigurinha),carimbo:sw(tCarimbo),sinal:sw(tSinal),painel:sw(tPainel),editorial:sw(tEditorial),car:tCar,capa:tCapa,app:tApp,perg:tPergunta,dica:tDica,antes:tAntes,cta:tCTA};
+
+(function(){const TG={Price:['#cavyapp','#cavyprice','#precificacao','#empreendedorismo'],Training:['#cavyapp','#cavytraining','#personaltrainer','#treinoonline']};
+ PAUTAS.forEach(p=>{const t=(p.t+' '+p.l).toLowerCase();let x=p.app==='Training'?'#fitness':'#pequenosnegocios';
+  if(/mei/.test(t))x='#mei';else if(/agend/.test(t))x='#agendamentoonline';else if(/lucro|sobra/.test(t))x='#lucro';else if(/aluno|treino/.test(t)&&p.app==='Training')x='#alunos';else if(/data/.test(t)&&p.app==='Price')x='#vendas';
+  p.l=p.l.replace(/#[\p{L}\p{N}_]+/gu,'').replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim()+'\n\n'+TG[p.app].concat([x]).join(' ')})})();
+const TKEY={sjornal:sJornal,sxadrezv:v=>sXadrez(v,true),sxadrezr:v=>sXadrez(v,false),scal:sCalendario,samarelo:sAmarelo,squadro:sQuadro,sbege:sBege,spapel:sPapelaria,adesivo:sw(tAdesivo),marca:sw(tMarca),raios:sw(tRaios),figurinha:sw(tFigurinha),carimbo:sw(tCarimbo),sinal:sw(tSinal),painel:sw(tPainel),editorial:sw(tEditorial),car:tCar,capa:tCapa,app:tApp,perg:tPergunta,dica:tDica,antes:tAntes,cta:tCTA};
 function loadPost(P,keepSid){if(Array.isArray(P)){loadDeck(P,0);return}DECK=[P];DI=0;S=P;fixUid(P);sel=null;msel=[];resetHist();syncFmt();renderStrip();fit();draw();renderProps();saveSoon()}
 function stash(){DECK[DI]=S;if(!S.layers.length)return;const i=SAVED.findIndex(s=>s.id===S.sid);if(i>=0)return;SAVED.unshift({id:'p'+Date.now(),name:(S.name||'Post')+' (anterior)',post:clone(S),deck:DECK.length>1?clone(DECK):null,thumb:mkThumb(S)});SAVED.length=Math.min(SAVED.length,14)}
 function mkThumb(P){const c=document.createElement('canvas'),k=180/P.w;c.width=180;c.height=Math.round(P.h*k);const x=c.getContext('2d');x.scale(k,k);drawPost(x,clone(P));return c.toDataURL('image/jpeg',.7)}
@@ -936,6 +1025,10 @@ const ELS=[
  ['Formas','Rabisco',()=>mkShape('squiggle',{fill:ROSA,w:400,h:60,sw:14})],['Formas','Linha',()=>mkShape('line',{fill:TINTA,w:600,h:20,sw:8})],['Formas','Anel',()=>mkShape('ring',{fill:VIO,w:300,h:300,sw:16})],
  ['Halftone','Degradê de pontos',()=>mkShape('half',{fill:ROSA,w:700,h:420,step:36})],['Halftone','Pontos radiais',()=>mkShape('halfc',{fill:VIO,w:520,h:520,step:34})],['Halftone','Pontos diagonais',()=>mkShape('halfd',{fill:TINTA,w:640,h:640,step:38})],
  ['Halftone','Coração de pontos',()=>mkShape('halfh',{fill:ROSA,w:520,h:480,step:26})],['Halftone','Estrela de pontos',()=>mkShape('halfs',{fill:VIO,w:520,h:520,step:26})],['Halftone','Círculo de pontos',()=>mkShape('halfo',{fill:ROSA,w:520,h:520,step:26})],
+ ['Papelaria','Fita rosa',()=>mkShape('rect',{fill:'rgba(244,150,190,.92)',w:340,h:90,rot:-12,radius:4})],['Papelaria','Fita bege',()=>mkShape('rect',{fill:'rgba(232,205,160,.92)',w:340,h:90,rot:8,radius:4})],['Papelaria','Papel rasgado',()=>mkShape('torn',{fill:'#F8F5EF',w:700,h:520,shadow:true})],
+ ['Papelaria','Megafone',()=>mkIcon('Megaphone',{w:380,h:380,color:TINTA,sw:1.6,tile:'#fff',tr:110,shadow:true})],['Papelaria','Clipe',()=>mkIcon('Paperclip',{w:220,h:220,color:'#F2B84B',sw:2.2})],['Papelaria','Pino',()=>mkIcon('Pin',{w:200,h:200,color:'#C8202F',sw:2})],
+ ['Papelaria','Etiqueta',()=>mkIcon('Tag',{w:240,h:240,color:ROSA,tile:'#fff',tr:60,sw:2,shadow:true})],['Papelaria','Tesoura',()=>mkIcon('Scissors',{w:220,h:220,color:'#2AA6A6',sw:2})],['Papelaria','Câmera',()=>mkIcon('Camera',{w:300,h:300,color:TINTA,tile:'#fff',tr:70,sw:1.7,shadow:true})],
+ ['Papelaria','Raio',()=>mkIcon('Zap',{w:200,h:200,color:'#FFD84D',sw:2.4})],
 ];
 const ICO_DEF='Calendar CalendarCheck Clock Check CircleCheck Wallet Banknote Tag Package ShoppingBag Store Users User Bell MessageCircle Link Smartphone TrendingUp ChartColumn Percent Calculator Receipt CreditCard Target Trophy Dumbbell Flame Zap Heart Star Sparkles Scissors Brush Cake Coffee Camera Gift Truck MapPin Mail Lock ShieldCheck Lightbulb Rocket ThumbsUp Smile Flag Medal Timer QrCode Instagram Phone Share2 Search House Settings Wand'.split(' ');
 const ALIAS={calendario:'calendar',agenda:'calendar',dinheiro:'banknote',preco:'tag',cliente:'user',clientes:'users',whatsapp:'message',mensagem:'message',estoque:'package',caixa:'wallet',lucro:'trending',relogio:'clock',hora:'clock',certo:'check',coracao:'heart',estrela:'star',celular:'smartphone',notificacao:'bell',aviso:'bell',treino:'dumbbell',academia:'dumbbell',ranking:'trophy',trofeu:'trophy',meta:'target',alvo:'target',grafico:'chart',lupa:'search',busca:'search',casa:'house',configuracao:'settings',presente:'gift',entrega:'truck',calculadora:'calculator',recibo:'receipt',cartao:'credit',cadeado:'lock',raio:'zap',fogo:'flame',localizacao:'map-pin',foto:'camera',imagem:'image',bolo:'cake',cafe:'coffee',tesoura:'scissors',pincel:'brush',brilho:'sparkles',pessoa:'user',pessoas:'users',sorriso:'smile',desconto:'percent',compras:'shopping',sacola:'shopping-bag',loja:'store',livro:'book',ideia:'lightbulb',lampada:'lightbulb',alerta:'triangle-alert',seta:'arrow',coroa:'crown',flor:'flower',musica:'music',video:'video',telefone:'phone'};
@@ -987,18 +1080,22 @@ const pad2=n=>String(n).padStart(2,'0'),isoL=x=>x.getFullYear()+'-'+pad2(x.getMo
 const MESES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'],WD=['dom','seg','ter','qua','qui','sex','sáb'];
 const PHRE=/Sua foto aqui|Seu título aqui|Seu texto aqui|Frase de apoio|dica curta|Texto pequeno|Sua tela/;
 function incompl(){const m=[];let ph=0;const tx=[];DECK[DI]=S;DECK.forEach(P=>{P.layers.forEach(l=>{if(l.hidden)return;if(l.type==='phone'&&!(l.shot&&IMGS[l.shot]))ph++;if(l.type==='text'&&PHRE.test(l.text))tx.push(l.text.replace(/\s+/g,' ').slice(0,28))})});if(ph)m.push(ph>1?'há '+ph+' celulares sem print do app':'o celular está sem o print do app');if(tx.length)m.push('há texto de exemplo ('+tx.slice(0,2).map(t=>'"'+t+'"').join(', ')+')');return m}
-const TABS=[['tpl','Modelos','LayoutTemplate'],['ref','Referência','WandSparkles'],['pau','Pautas','Lightbulb'],['txt','Texto','Type'],['el','Elementos','Shapes'],['stk','Figurinhas','Sticker'],['ico','Ícones','Smile'],['fnt','Fontes','ALargeSmall'],['img','Imagens','Image'],['bg','Fundo','PaintBucket'],['cal','Calendário','CalendarDays'],['sav','Meus posts','Bookmark']];
+const TABS=[['tpl','Modelos','LayoutTemplate'],['ref','Referência','WandSparkles'],['pau','Pautas','Lightbulb'],['sto','Stories','Smartphone'],['txt','Texto','Type'],['el','Elementos','Shapes'],['stk','Figurinhas','Sticker'],['ico','Ícones','Smile'],['fnt','Fontes','ALargeSmall'],['img','Imagens','Image'],['bg','Fundo','PaintBucket'],['cal','Calendário','CalendarDays'],['sav','Meus posts','Bookmark']];
 const BGS=[['Lilás suave','#E6D8F8','#F8EDF6',160],['Rosa e violeta',ROSA,VIO,150],['Violeta',VIO,VIOD,160],['Tinta',TINTA,'#3A2F63',160],['Rosa suave','#FBE3F1','#F6F3FC',170],['Branco','#FFFFFF','#F6F3FC',180],['Pôr do sol',ROSA,'#FFB36B',150],['Menta','#CFF5E3','#F6F3FC',170]];
 function renderTabs(){$('#tabs').innerHTML=TABS.map(([k,n,i])=>'<button class="tab" role="tab" aria-selected="'+(k===curTab)+'" data-act="tab" data-k="'+k+'">'+UI(i,20)+'<span>'+n+'</span></button>').join('')}
 function renderPanel(){
  const p=$('#panel');let h='';
  if(curTab==='tpl'){
   h='<h3>Modelos</h3><div class="grid g2">'+TPL.map((t,i)=>'<button class="cell" data-act="tpl" data-i="'+i+'" style="align-items:stretch"><canvas data-tpl="'+i+'" width="200" height="300"></canvas><b>'+esc(t.n)+'</b><span style="font-weight:500;color:var(--suave)">'+esc(t.d)+'</span></button>').join('')+'</div><p class="hint">Escolher um modelo guarda o post atual em Meus posts.</p>';
+ }else if(curTab==='sto'){
+  const card=(p,i,u)=>'<div class="card"'+(u?' style="opacity:.75"':'')+'><span class="tag'+(p.app==='Training'?' t':'')+'">'+p.app+'</span><b style="margin-top:6px">'+esc(p.t)+'</b><p>'+esc(p.l.split('\n')[0])+'</p><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm pri" data-act="pauta" data-i="'+i+'">'+(u?'Criar de novo':'Criar story')+'</button><button class="btn sm" data-act="usedTog" data-i="'+i+'">'+(u?'Voltar para novas':'Marcar como usada')+'</button></div></div>';
+  const sp=PAUTAS.map((p,i)=>[p,i]).filter(x=>x[0].q==='Stories');
+  h='<h3>Stories</h3><p class="hint">Formato vertical 1080 x 1920. Os modelos têm recados para trocar e espaço para a sua foto.</p><div class="grid g2">'+STO.map((t,i)=>'<button class="cell" data-act="sto" data-i="'+i+'" style="align-items:stretch"><canvas data-sto="'+i+'" width="200" height="356"></canvas><b>'+esc(t.n)+'</b><span style="font-weight:500;color:var(--suave)">'+esc(t.d)+'</span></button>').join('')+'</div><h3 style="margin-top:18px">Pautas de stories</h3>'+sp.map(x=>card(x[0],x[1],USED.includes(x[0].t))).join('');
  }else if(curTab==='ref'){
   h=refPanel();
  }else if(curTab==='pau'){
   const card=(p,i,u)=>'<div class="card"'+(u?' style="opacity:.75"':'')+'><span class="tag'+(p.app==='Training'?' t':'')+'">'+p.app+'</span><span class="tag t">'+esc(p.q)+'</span><b style="margin-top:6px">'+esc(p.t)+'</b><p>'+esc(p.l.split('\n')[0])+'</p><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm pri" data-act="pauta" data-i="'+i+'">'+(u?'Criar de novo':'Criar post')+'</button><button class="btn sm" data-act="usedTog" data-i="'+i+'">'+(u?'Voltar para novas':'Marcar como usada')+'</button></div></div>';
-  const nu=[],us=[];PAUTAS.forEach((p,i)=>(USED.includes(p.t)?us:nu).push(card(p,i,USED.includes(p.t))));
+  const nu=[],us=[];PAUTAS.forEach((p,i)=>{if(p.q!=='Stories')(USED.includes(p.t)?us:nu).push(card(p,i,USED.includes(p.t)))});
   h='<h3>Pautas</h3><p class="hint">Ideias ligadas às dores dos apps. Toque em Criar post para abrir o modelo com o texto e a legenda prontos. Quando você salva ou finaliza o post, a pauta vai sozinha para Já utilizadas. As datas são sugestões: confira antes de publicar.</p>'+(nu.join('')||'<p class="hint">Todas as pautas já foram usadas. Peça novas no chat.</p>')+'<h3 style="margin-top:18px">Já utilizadas ('+us.length+')</h3>'+(us.join('')||'<p class="hint">Nenhuma ainda.</p>');
  }else if(curTab==='txt'){
   h='<h3>Texto</h3><button class="btn pri" data-act="addText" style="width:100%;margin-bottom:12px">Adicionar texto</button>'+TXT.map((t,i)=>{const o=t[1],bg=o.bg==='grad'?'linear-gradient(180deg,'+ROSA+','+VIO+')':o.bg||'transparent';return '<button class="fontrow" data-act="addPreset" data-i="'+i+'" style="font-family:\''+(o.font||'Outfit')+'\',sans-serif;font-weight:'+o.weight+';font-style:'+(o.italic?'italic':'normal')+';font-size:20px"><span style="background:'+bg+';color:'+(o.color==='#FFFFFF'||o.color==='#fff'?(o.bg?'#fff':'#fff'):o.color)+';padding:'+(o.bg?'4px 12px':'0')+';border-radius:20px;'+(o.color==='#FFFFFF'&&!o.bg?'text-shadow:0 0 0 #000;background:'+TINTA+';padding:4px 12px;':'')+'">'+esc(t[0])+'</span></button>'}).join('');
@@ -1037,6 +1134,7 @@ function renderPanel(){
   '<p class="hint">Toque em um dia para ver ou agendar. No computador, arraste um post para outro dia. O sino baixa uma notificação para o app Calendário do celular, que avisa às 9h no dia.</p>';
  }
  p.innerHTML=h;
+ if(curTab==='sto')p.querySelectorAll('canvas[data-sto]').forEach(c=>{const P=STO[+c.dataset.sto].f(),k=200/P.w;c.height=Math.round(P.h*k);const x=c.getContext('2d');x.scale(k,k);drawPost(x,P)});
  if(curTab==='tpl')p.querySelectorAll('canvas[data-tpl]').forEach(c=>{const P=TPL[+c.dataset.tpl].f(),k=200/P.w;c.height=Math.round(P.h*k);const x=c.getContext('2d');x.scale(k,k);drawPost(x,P)});
  if(curTab==='el')p.querySelectorAll('canvas[data-el]').forEach(c=>thumbLayer(c,ELS[+c.dataset.el][2]()));
  const imp=$('#impf');if(imp)imp.onchange=async()=>{const f=imp.files[0];imp.value='';if(f)await impAll(f)};
@@ -1064,6 +1162,7 @@ Object.assign(ACT,{
   if(DL){try{await DL.save({filename:nm,data:blob});toast('Arquivo salvo. Abra para adicionar ao Calendário.')}catch(err){toast(err&&err.code==='declined'?'Cancelado':'Não consegui salvar')}}else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nm;document.body.appendChild(a);a.click();a.remove()}},
  safe(){SAFE=!SAFE;renderStrip();drawSafe()},
  imgPhone(b){const l=S.layers.find(x=>x.type==='phone');if(!l){toast('Este post não tem celular. Adicione um em Elementos.');return}let id=b.dataset.id;if(b.dataset.lib!=null){const it=LIB[+b.dataset.lib];id='lib'+it.id;IMGS[id]=it.src}l.shot=id;commit();draw();save();renderPanel();renderProps();toast('Print colocado no celular')},
+ async sto(b){if(S.layers.length&&!(await ask('Trocar o post atual por este modelo?','Trocar')))return;stash();loadPost(STO[+b.dataset.i].f());renderPanel()},
  async tpl(b){if(S.layers.length&&!(await ask('Trocar o post atual por este modelo?','Trocar')))return;stash();loadPost(TPL[+b.dataset.i].f());renderPanel()},
  expAll(){DECK[DI]=S;const data={v:1,app:'cavy-studio',saved:SAVED,imgs:IMGS,used:USED,deck:DECK.length>1?DECK:[S],di:DI};const blob=new Blob([JSON.stringify(data)],{type:'application/json'}),nm='cavy-studio-backup-'+new Date().toISOString().slice(0,10)+'.json';
   if(DL){DL.save({filename:nm,data:blob}).then(()=>toast('Backup salvo')).catch(err=>toast(err&&err.code==='declined'?'Cancelado':'Não consegui salvar o backup'))}else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nm;document.body.appendChild(a);a.click();a.remove();toast('Backup baixado')}},
